@@ -10,7 +10,7 @@ const redirectUri = `${window.location.origin}/`;
 const VERIFIER_KEY = "spotify_code_verifier";
 
 //spotify api client id
-const clientId = process.env.REACT_APP_SPOTIFY_API_KEY;
+const clientId = import.meta.env.VITE_SPOTIFY_API_KEY;
 
 const scopes = [
     "user-read-currently-playing",
