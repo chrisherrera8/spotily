@@ -1,16 +1,16 @@
 import React, {useState, useEffect, useRef} from "react"
 import './App.css';
-import Login from './Login'
-import Footer  from "./Footer"
-import MainScreen from "./MainScreen";
-import LyricsModal from "./LyricsModal";
-import Sidebar from './Sidebar';
-import Search from './Search'
+import Login from './components/Login'
+import Footer  from "./layout/Footer"
+import MainScreen from "./layout/MainScreen";
+import LyricsModal from "./components/LyricsModal";
+import Sidebar from './layout/Sidebar';
+import Search from './components/Search'
 import {BrowserRouter as Router, Route} from 'react-router-dom'; 
-import {useDataLayerValue} from "./DataLayer"
-import { getTokenFromSpotify } from "./spotify";
+import {useDataLayerValue} from "./state/DataLayer"
+import { getTokenFromSpotify } from "./utils/spotify";
 import SpotifyWebApi from "spotify-web-api-js"
-import PlayerBody from "./PlayerBody";
+import PlayerBody from "./components/PlayerBody";
 
 const spotify = new SpotifyWebApi();
 

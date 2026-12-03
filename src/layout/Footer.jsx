@@ -7,7 +7,7 @@ import SkipPreviousIcon from "@material-ui/icons/SkipPrevious";
 import PlayIcon from "@material-ui/icons/PlayArrow";
 import {Grid, Slider} from "@material-ui/core"
 import VolumeDownIcon from "@material-ui/icons/VolumeDown"
-import { useDataLayerValue } from './DataLayer';
+import { useDataLayerValue } from '../state/DataLayer';
 import PauseCircleFilledIcon from '@material-ui/icons/PauseCircleFilled';
 
 export default function Footer({showModalFunc}) {

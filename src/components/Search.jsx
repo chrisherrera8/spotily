@@ -1,6 +1,6 @@
 import React, {useState, useEffect} from 'react'
-import { useDataLayerValue } from './DataLayer'
-import Header from './Header'
+import { useDataLayerValue } from '../state/DataLayer'
+import Header from '../layout/Header'
 import ArtistsContainer from "./ArtistsContainer";
 import SongsBody from './SongsBody'
 
