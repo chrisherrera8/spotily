@@ -6,7 +6,7 @@ import MainScreen from "./MainScreen";
 import LyricsModal from "./LyricsModal";
 import Sidebar from './Sidebar';
 import Search from './Search'
-import {BrowserRouter as Router, Switch, Route, Link} from 'react-router-dom'; 
+import {BrowserRouter as Router, Route} from 'react-router-dom'; 
 import {useDataLayerValue} from "./DataLayer"
 import { getTokenFromSpotify } from "./spotify";
 import SpotifyWebApi from "spotify-web-api-js"
@@ -33,7 +33,7 @@ const getSinglePlaylist = (token, playlist)=>{
 }
 
 function App() {
-  const [{user, token, spotify_player }, dispatch] = useDataLayerValue();
+  const [{token}, dispatch] = useDataLayerValue();
 
   const playerCreated = useRef(false);
 
@@ -111,7 +111,7 @@ function App() {
     }
     }).catch(console.error);
 
-  },[]);
+  },[dispatch]);
 
   const [showModal, setShowModal] = useState(false);
   const hideModalHandler = () => {

@@ -14,9 +14,8 @@ const onEnterInputHandler = (e, onSearchCallback) => {
 
 
 export default function Header({onSearch}) {
-    const [{user}, dispatch] = useDataLayerValue();
+    const [{user}] = useDataLayerValue();
     const [iconDisplay, iconDisplayDispatch] =  useState(true);
-    const [query, queryChange] = useState('');
 
     
 

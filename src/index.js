@@ -4,7 +4,6 @@ import './index.css';
 import App from './App';
 import  {initialState, reducer} from "./reducer.js"
 import {DataLayer} from "./DataLayer.js"
-import SpotifyWebApi from "spotify-web-api-js"
 
 ReactDOM.render(
   <React.StrictMode>

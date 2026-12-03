@@ -26,19 +26,10 @@ const getArtistInfo = (artistUrl, token) => {
 
 export default function PlayerBody() {
   const [
-    { trackSelected, current_playlist, token, player_id, spotify_player, artist_filter, volume },
+    { current_playlist, token, player_id, spotify_player, artist_filter, volume },
     dispatch,
   ] = useDataLayerValue();
   const [artistsFromPlaylist, setArtistsFromPlaylist] = useState([]);
-  const getUserPlaylistsHandler = (token)=>{
-    const url = new URL("https://api.spotify.com/v1/me/playlists");
-    url.searchParams.append("limit", 50);
-    fetch(url, {
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    }}).then(res => res.json())
-  }
   const handleArtistSelected = (artist)=>{
     if(artist?.name===artist_filter)
         dispatch({
@@ -83,28 +74,28 @@ export default function PlayerBody() {
       .catch((e) => console.log("error" + e));
   };
 
-  const getPlaylistArtists = () => {
-    const promises = [];
-    const artistFetched = [];
-    const items = current_playlist?.tracks?.items;
-
-    if (items) {
-      for (let item of items) {
-        const artistObj = item.track.artists[0];
-        if (!artistFetched.includes(artistObj.name)) {
-          promises.push(getArtistInfo(artistObj.href, token));
-          artistFetched.push(artistObj.name);
-        }
-      }
-      return promises;
-    }
-  };
-
   useEffect(() => {
+    const getPlaylistArtists = () => {
+      const promises = [];
+      const artistFetched = [];
+      const items = current_playlist?.tracks?.items;
+
+      if (items) {
+        for (let item of items) {
+          const artistObj = item.track.artists[0];
+          if (!artistFetched.includes(artistObj.name)) {
+            promises.push(getArtistInfo(artistObj.href, token));
+            artistFetched.push(artistObj.name);
+          }
+        }
+        return promises;
+      }
+    };
+
     Promise.all(getPlaylistArtists())
       .then((values) => setArtistsFromPlaylist(values))
       .catch((e) => console.log(e));
-  }, [current_playlist]);
+  }, [current_playlist, token]);
 
   return (
     <div className="body">

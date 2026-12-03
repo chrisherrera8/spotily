@@ -1,9 +1,9 @@
-import React, {useState} from 'react'
+import React from 'react'
 import { useDataLayerValue } from './DataLayer'
 
 
 export default function SidebarPlaylist({ onClick, playlist}) {
-    const [{current_playlist, token}, dispatch]=useDataLayerValue()
+    const [{current_playlist}]=useDataLayerValue()
     const selected_class = playlist?.id===current_playlist?.id ? "_selected" : "";
 
     return (

@@ -140,7 +140,7 @@ export default function Search() {
             const results = searchQueryHandler(query, token);
             setArtistsAndTracks(results, setArtists, setTracks)
         }
-    }, [query])
+    }, [query, token])
     return (
         <div className="search">
             <Header onSearch={setQuery}/>
