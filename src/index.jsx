@@ -2,8 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import './index.css';
 import App from './App';
-import  {initialState, reducer} from "./reducer.js"
-import {DataLayer} from "./DataLayer"
+import  {initialState, reducer} from "./state/reducer.js"
+import {DataLayer} from "./state/DataLayer"
 
 ReactDOM.render(
   <React.StrictMode>

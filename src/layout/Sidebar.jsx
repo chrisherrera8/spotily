@@ -3,11 +3,11 @@ import './Sidebar.css'
 import SidebarOption from "./SidebarOption"
 import HomeIcon from "@material-ui/icons/Home";
 import SearchIcon from "@material-ui/icons/Search";
-import { useDataLayerValue } from './DataLayer';
+import { useDataLayerValue } from '../state/DataLayer';
 import SpotifyWebApi from 'spotify-web-api-js';
 import {Link} from 'react-router-dom';
 import SidebarPlaylist from './SidebarPlaylist';
-import logo from './images/spotilyLogo.png'
+import logo from '../images/spotilyLogo.png'
 
 const linkCss = {
     textDecoration:"none"

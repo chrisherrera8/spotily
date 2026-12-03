@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import "./Body.css";
 import SongsBody from './SongsBody'
 import ArtistsContainer from "./ArtistsContainer";
-import { useDataLayerValue } from "./DataLayer";
+import { useDataLayerValue } from "../state/DataLayer";
 import PlayCircleFilledIcon from "@material-ui/icons/PlayCircleFilled";
 
 import axios from "axios";

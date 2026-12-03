@@ -2,7 +2,7 @@ import React, {useState} from 'react'
 import './Header.css'
 import SearchIcon from "@material-ui/icons/Search"
 import {Avatar} from "@material-ui/core"
-import {useDataLayerValue} from "./DataLayer"
+import {useDataLayerValue} from "../state/DataLayer"
 
 const onEnterInputHandler = (e, onSearchCallback) => {
     if(e.code==='Enter'){

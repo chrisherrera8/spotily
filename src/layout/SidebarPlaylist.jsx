@@ -1,5 +1,5 @@
 import React from 'react'
-import { useDataLayerValue } from './DataLayer'
+import { useDataLayerValue } from '../state/DataLayer'
 
 
 export default function SidebarPlaylist({ onClick, playlist}) {
