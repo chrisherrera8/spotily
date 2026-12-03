@@ -1,6 +1,6 @@
 import React, {useState, useEffect, useRef} from "react"
 import './App.css';
-import Login from './Login.js'
+import Login from './Login'
 import Footer  from "./Footer"
 import MainScreen from "./MainScreen";
 import LyricsModal from "./LyricsModal";

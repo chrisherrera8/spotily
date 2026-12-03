@@ -2,7 +2,7 @@ import React, {useState, useEffect} from 'react'
 
 import {formatString} from './Utils/utils.js';
 import "./LyricsModal.css"
-import { useDataLayerValue } from './DataLayer.js';
+import { useDataLayerValue } from './DataLayer';
 
 import { makeStyles } from '@material-ui/core/styles';
 import CircularProgress from '@material-ui/core/CircularProgress';
