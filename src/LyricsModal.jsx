@@ -20,13 +20,13 @@ export default function LyricsModal({showModal, hideFunc}) {
     const [{trackSelected}] = useDataLayerValue();
     const [songLyrics, setLyrics] = useState("No Lyircs")
     const [isLoading, setLoading] = useState(false);
-    console.log(process.env.REACT_APP_LYRICS_URL)
+    console.log(import.meta.env.VITE_LYRICS_URL)
     const classes = useStyles();
 
     useEffect(()=>{
         if(trackSelected){
         console.log(trackSelected)
-        const lyricsBaseUrl = new URL(process.env.REACT_APP_LYRICS_URL);
+        const lyricsBaseUrl = new URL(import.meta.env.VITE_LYRICS_URL);
         const songName = trackSelected?.track ? trackSelected.track.name : trackSelected.name;
         const songArtist = trackSelected?.track ? trackSelected.track.artists[0]?.name : trackSelected.artists[0]?.name;
         lyricsBaseUrl.searchParams.append("artist", songArtist);
