@@ -9,11 +9,14 @@
    
 }
 
-.login > a {
+.login > button {
     padding:15px;
     border-radius: 90px;
     background-color: #1db954;
     font-weight: 500;
     color: white;
-    text-decoration: none;
+    border: none;
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
 }

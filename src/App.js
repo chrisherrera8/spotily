@@ -1,4 +1,4 @@
-import React, {useState, useEffect} from "react"
+import React, {useState, useEffect, useRef} from "react"
 import './App.css';
 import Login from './Login.js'
 import Footer  from "./Footer"
@@ -35,8 +35,11 @@ const getSinglePlaylist = (token, playlist)=>{
 function App() {
   const [{user, token, spotify_player }, dispatch] = useDataLayerValue();
 
+  const playerCreated = useRef(false);
+
   window.onSpotifyWebPlaybackSDKReady = () =>{
-    if(token){
+    if(token && !playerCreated.current){
+    playerCreated.current = true;
     const player = new window.Spotify.Player({
       name:'Spotilyrics player',
       getOAuthToken: cb => {
@@ -72,11 +75,15 @@ function App() {
     player.connect().then(console.log(player))
   }}
 
+  // the SDK may finish loading before we have a token, so create the player now
   useEffect(()=>{
-    const hash = getTokenFromSpotify();
-    window.location.hash = "";
-    const _token = hash.access_token;    
+    if(token && window.Spotify?.Player){
+      window.onSpotifyWebPlaybackSDKReady();
+    }
+  },[token]);
 
+  useEffect(()=>{
+    getTokenFromSpotify().then(_token => {
     if(_token){
       spotify.setAccessToken(_token);
       dispatch({
@@ -102,6 +109,7 @@ function App() {
       })
 
     }
+    }).catch(console.error);
 
   },[]);
 
