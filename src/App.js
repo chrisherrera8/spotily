@@ -43,7 +43,6 @@ function App() {
     const player = new window.Spotify.Player({
       name:'Spotilyrics player',
       getOAuthToken: cb => {
-        console.log("setting:"+token)
         cb(token);
       }
     })
