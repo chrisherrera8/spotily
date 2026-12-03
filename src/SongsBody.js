@@ -5,7 +5,7 @@ import { useDataLayerValue } from './DataLayer';
 
 
 export default function SongsBody({data, selectTrack, children}) {
-    const [{trackSelected, artist_filter}, dispatch] = useDataLayerValue()
+    const [{trackSelected, artist_filter}] = useDataLayerValue()
     console.log(data)
     return (
         <div>
@@ -24,7 +24,7 @@ export default function SongsBody({data, selectTrack, children}) {
                     />
                     );
                 } else {
-                    if(artist_filter.length==0 || item?.track?.artists[0]?.name?.includes(artist_filter)){
+                    if(artist_filter.length===0 || item?.track?.artists[0]?.name?.includes(artist_filter)){
                         return (
                             <SongRow
                             key={data?.tracks?.items?.indexOf(item)}
@@ -34,6 +34,7 @@ export default function SongsBody({data, selectTrack, children}) {
                             
                             )};
                         }
+                    return null;
                     })}
       </div>
                     </div>

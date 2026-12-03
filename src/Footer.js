@@ -1,14 +1,11 @@
 import './Footer.css'
 
 import React from 'react'
-import RepeatIcon from "@material-ui/icons/Repeat";
-import ShuffleIcon from "@material-ui/icons/Shuffle";
 import MusicNote from "@material-ui/icons/MusicNote";
 import SkipIcon from "@material-ui/icons/SkipNext";
 import SkipPreviousIcon from "@material-ui/icons/SkipPrevious";
 import PlayIcon from "@material-ui/icons/PlayArrow";
 import {Grid, Slider} from "@material-ui/core"
-import PlayListPlayIcon from "@material-ui/icons/PlaylistPlay"
 import VolumeDownIcon from "@material-ui/icons/VolumeDown"
 import { useDataLayerValue } from './DataLayer';
 import PauseCircleFilledIcon from '@material-ui/icons/PauseCircleFilled';

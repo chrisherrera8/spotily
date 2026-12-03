@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import './Login.css'
 import { loginWithSpotify } from './spotify'
 import logo from './images/spotilyLogo.png'
