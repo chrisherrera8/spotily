@@ -93,9 +93,17 @@ export default function PlayerBody() {
       }
     };
 
+    let outdated = false;
     Promise.all(getPlaylistArtists())
-      .then((values) => setArtistsFromPlaylist(values))
+      // a failed request gives undefined instead of an artist
+      .then((values) => {
+        // another playlist may have been selected in the meantime
+        if (!outdated) setArtistsFromPlaylist(values.filter(Boolean));
+      })
       .catch((e) => console.log(e));
+    return () => {
+      outdated = true;
+    };
   }, [current_playlist, token]);
 
   return (
@@ -117,6 +125,7 @@ export default function PlayerBody() {
         artists={artistsFromPlaylist}
         handleArtistSelection={handleArtistSelected}
         isSelected={(artist) => artist?.name === artist_filter}
+        flipKey={artistsFromPlaylist.map((artist) => artist.id).join()}
       >
         <h1>Artists on this playlist</h1>
       </ArtistsContainer>

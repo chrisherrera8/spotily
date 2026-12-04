@@ -3,11 +3,16 @@
     width: 98%;
 }
 .artists_container{
+    position: relative;
     display: flex;
     direction: row;
     overflow-x:scroll;
     height: 200px;
 
+}
+/* cards turning away must not make the list longer */
+.artists_container .old_cards{
+    overflow: hidden;
 }
 .artists_container::-webkit-scrollbar{
     display: none;
