@@ -60,7 +60,7 @@ export default function Footer({showModalFunc}) {
             spotify_player.nextTrack();        
             }
         }
-    const inconCss = {color:"rgba(221, 120, 4, 0.6)"}
+    const inconCss = {color:"var(--color-secondary)"}
 
     return (
         <div className="footer">

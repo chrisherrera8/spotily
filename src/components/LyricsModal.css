@@ -39,7 +39,7 @@
   .lyrics_title{
       margin: 20px 10px;
       font-size: 1.5em;
-      color:rgba(221, 120, 4);
+      color:var(--color-secondary);
   }
   .lyrics_modal_lyircs p {
       margin-bottom: 20px;

@@ -1,7 +1,5 @@
 .artists_container{
     display: flex;
-    background-color: rgb(8, 8, 8);
-    border-radius: 30px;
     direction: row;
     width: 98%;
     overflow-x:scroll;
@@ -25,7 +23,7 @@
 }
 .single_artist_container:hover{
     transform: scale(1.05);
-    filter: drop-shadow(1mm 2mm 2mm rgba(221, 120, 4));
+    filter: drop-shadow(1mm 2mm 2mm var(--color-secondary));
     transition: ease-in .1s
     
 
@@ -48,7 +46,7 @@
     text-align: center;
     padding: 10px 0px 0px 0px;
     font-weight: bold;
-    color: rgba(238, 142, 33, 0.9);
+    color: white;
     font-size: small;
 
 }

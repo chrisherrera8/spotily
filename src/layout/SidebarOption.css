@@ -12,7 +12,7 @@
     margin: 10px auto;
 }
 .sidebarOption:hover{
-    color: rgb(248, 132, 0);
+    color: var(--color-secondary);
 }
 
 .sidebar_icon{
@@ -31,5 +31,5 @@
     color:rgb(202, 202, 202);
     height: 40px;
     cursor:pointer;
-    color : rgb(246, 167, 76)
+    color : var(--color-secondary)
 }

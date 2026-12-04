@@ -21,7 +21,7 @@
 }
 .footer_left  h4 {
     margin-left: 20px;
-    color:rgba(221, 120, 4)
+    color:var(--color-secondary)
 }
 .footer_left  p {
     margin-left: 20px;
@@ -59,7 +59,7 @@
 }
 
 .footer_green{
-    color: rgba(221, 120, 4);
+    color: var(--color-secondary);
 }
 
 .footer_green:hover{
@@ -68,7 +68,7 @@
 }
 
 .footer_right * .MuiSlider-root{
-    color:rgba(221, 120, 4);
+    color:var(--color-secondary);
     display: flex;
 }
 .footer_center *:hover{

@@ -1,13 +1,11 @@
 
 .body{
     padding: 20px;
-    border: 1px solid rgb(0, 0, 0);
     flex : 5;
     min-width: 600px;
     height: 87vh;
     color:white;
     overflow-y: overlay;
-    background: rgb(0, 0, 0)
 }
 
 .body::-webkit-scrollbar{
@@ -61,7 +59,5 @@
     margin: 10px 0px;
     display: flex;
     flex-wrap: wrap;
-    background-color: rgb(8, 8, 8);
-    border-radius: 30px;
     width: 98%;
 }
