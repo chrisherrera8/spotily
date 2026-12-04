@@ -113,7 +113,11 @@ export default function PlayerBody() {
         </div>
       </div>
     </div>
-      <ArtistsContainer artists={artistsFromPlaylist} handleArtistSelection={handleArtistSelected} >
+      <ArtistsContainer
+        artists={artistsFromPlaylist}
+        handleArtistSelection={handleArtistSelected}
+        isSelected={(artist) => artist?.name === artist_filter}
+      >
         <h1>Artists on this playlist</h1>
       </ArtistsContainer>
 
