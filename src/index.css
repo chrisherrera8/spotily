@@ -1,6 +1,6 @@
 :root {
   --color-primary: rgb(4, 24, 48);
-  --color-secondary: rgb(245, 158, 11);
+  --color-secondary: rgb(168, 85, 247);
 
   /* Same hues, with the lightness capped so white text stays readable */
   --gradient-start: oklch(from var(--color-primary) min(l, 0.45) calc(c * 0.75) h);
