@@ -16,3 +16,16 @@
 .search::-webkit-scrollbar{
     display:none;
 }
+
+/* waits for the search box to move up */
+.search_results{
+    animation: search_results_enter 1.2s ease-out .4s backwards;
+}
+@keyframes search_results_enter{
+    from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce){
+    .search_results{
+        animation: none;
+    }
+}
