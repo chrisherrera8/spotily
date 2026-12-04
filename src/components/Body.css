@@ -56,7 +56,7 @@
 
 .body_songs{
     margin: 10px 0px;
-    display: flex;
-    flex-wrap: wrap;
-    width: 98%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
 }
