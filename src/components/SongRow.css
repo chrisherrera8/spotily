@@ -37,3 +37,35 @@
 .song_row.selected{
     background-color: rgba(255, 255, 255, 0.3);
 }
+
+.song_wave{
+    display: flex;
+    flex-shrink: 0;
+    gap: 3px;
+    height: 18px;
+    margin-left: auto;
+    padding-left: 12px;
+}
+.song_wave span{
+    width: 3px;
+    border-radius: 2px;
+    background-color: white;
+    transform: scaleY(0.3);
+    transform-origin: bottom;
+    animation: song_wave .5s ease-in-out infinite alternate;
+}
+/* different speeds, so the lines don't move together */
+.song_wave span:nth-child(2){
+    animation-duration: .35s;
+}
+.song_wave span:nth-child(3){
+    animation-duration: .65s;
+}
+@keyframes song_wave{
+    to { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce){
+    .song_wave span{
+        animation: none;
+    }
+}
