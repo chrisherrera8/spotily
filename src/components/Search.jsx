@@ -73,6 +73,7 @@ export default function Search() {
     const [{token, player_id, spotify_player, volume}, dispatch] = useDataLayerValue()
     const [query, setQuery] = useState('');
     const [artists, setArtists] = useState([])
+    const [selectedArtist, setSelectedArtist] = useState(null)
     const [tracks, setTracks] = useState([])
     const [artistsTracks, setArtistsTracks] = useState([])
     const selectTrack = (trackObj) => {
@@ -88,6 +89,7 @@ export default function Search() {
       };
 
     const handleArtistSelected = (artist) =>{
+        setSelectedArtist(artist)
         setArtistsTracks([])
         const url = new URL(`https://api.spotify.com/v1/artists/${artist?.id}/albums`)
         url.searchParams.append("limit", 5);
@@ -145,7 +147,11 @@ export default function Search() {
         <div className="search">
             <Header onSearch={setQuery}/>
             
-            <ArtistsContainer artists={artists} handleArtistSelection={handleArtistSelected} >
+            <ArtistsContainer
+                artists={artists}
+                handleArtistSelection={handleArtistSelected}
+                isSelected={artist => artist === selectedArtist}
+            >
                 <h1>Artists</h1>
             </ArtistsContainer>
             

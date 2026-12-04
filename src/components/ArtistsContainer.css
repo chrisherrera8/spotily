@@ -21,7 +21,8 @@
     transform: scale(1.0);
 
 }
-.single_artist_container:hover{
+.single_artist_container:hover,
+.single_artist_container.selected{
     transform: scale(1.05);
     filter: drop-shadow(1mm 2mm 2mm var(--color-secondary));
     transition: ease-in .1s
