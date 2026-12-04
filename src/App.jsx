@@ -1,7 +1,7 @@
 import React, {useState, useEffect, useRef} from "react"
 import './App.css';
 import Login from './components/Login'
-import Footer  from "./layout/Footer"
+import PlayerCard from "./layout/PlayerCard"
 import MainScreen from "./layout/MainScreen";
 import LyricsModal from "./components/LyricsModal";
 import Sidebar from './layout/Sidebar';
@@ -132,14 +132,16 @@ function App() {
                   <TopBar/>
                   <MainScreen>
                     <Sidebar/>
-                    
-                    <Route exact path = "/" render={(props)=>(
-                      <PlayerBody/>)}/>  
-                    <Route path ="/search">
-                      <Search/>
-                    </Route>
 
-                     <Footer showModalFunc = {toggleModal}/>
+                    <div className="main_content">
+                      <Route exact path = "/" render={(props)=>(
+                        <PlayerBody/>)}/>  
+                      <Route path ="/search">
+                        <Search/>
+                      </Route>
+
+                      <PlayerCard showModalFunc = {toggleModal}/>
+                    </div>
                   </MainScreen>
                 </>
             )

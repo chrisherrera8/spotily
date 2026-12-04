@@ -1,0 +1,105 @@
+.main_content{
+    --card-height: 172px;
+    --record-size: 104px;
+    --record-overlap: 52px;
+}
+
+/* Extra room at the end of the page, so the last row can scroll above the card */
+.main_content:has(.player_card) > :not(.player_card){
+    padding-bottom: calc(var(--card-height) + var(--record-overlap) + 20px);
+}
+
+.player_card{
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    width: 40%;
+    min-width: 300px;
+    height: var(--card-height);
+    padding: 0 20px 8px;
+    border-radius: 16px 16px 0 0;
+    background-color: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(12px);
+    color: white;
+    animation: player_card_enter .4s ease-out;
+}
+
+@keyframes player_card_enter{
+    from{
+        transform: translateY(calc(100% + var(--record-overlap)));
+    }
+}
+
+.player_card h4,
+.player_card p{
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.player_card h4{
+    margin-top: 6px;
+}
+
+.player_card p{
+    font-size: 13px;
+    color: rgb(212, 212, 212);
+}
+
+/* A black record with a red label, which the album art covers */
+.record{
+    position: relative;
+    flex-shrink: 0;
+    width: var(--record-size);
+    height: var(--record-size);
+    margin-top: calc(-1 * var(--record-overlap));
+    border-radius: 50%;
+    overflow: hidden;
+    background:
+        radial-gradient(circle closest-side, crimson 33%, transparent 34%),
+        repeating-radial-gradient(circle, rgb(12, 12, 12) 0 2px, rgb(38, 38, 38) 3px 4px);
+}
+
+.record img{
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* the center hole */
+.record::after{
+    content: "";
+    position: absolute;
+    inset: calc(50% - 4px);
+    border-radius: 50%;
+    background-color: black;
+}
+
+.player_controls{
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.player_controls .player_main_icon{
+    font-size: 36px;
+}
+
+.player_extras{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.player_extras .MuiSlider-root{
+    color: inherit;
+}
