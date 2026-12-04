@@ -11,19 +11,7 @@ import {IconButton, Slider} from "@material-ui/core"
 import { useDataLayerValue } from '../state/DataLayer';
 
 export default function PlayerCard({showModalFunc}) {
-    const [{spotify_player, trackSelected, current_playlist, isPlaying, volume}, dispatch] = useDataLayerValue();
-    const setPrevTrack = () => {
-        const track = current_playlist?.tracks?.items?.find(item => item.track.name === trackSelected?.track.name);
-        const index = current_playlist?.tracks?.items?.indexOf(track);
-        if(index>0){
-        const trackToSelect = current_playlist?.tracks?.items[index-1]
-        dispatch({
-            type:"SELECT_TRACK",
-            track:trackToSelect
-            })
-        spotify_player.previousTrack();        
-        }
-    }
+    const [{spotify_player, trackSelected, isPlaying, volume}, dispatch] = useDataLayerValue();
     const pausePlayBack = () => {
         spotify_player.pause();
         dispatch({
@@ -48,24 +36,11 @@ export default function PlayerCard({showModalFunc}) {
         }
     }
 
-    const setNextTrack = () => {
-        const track = current_playlist?.tracks?.items?.find(item => item.track.name === trackSelected?.track.name);
-        const index = current_playlist?.tracks?.items?.indexOf(track);
-        if(index < current_playlist?.tracks?.items?.length-1) {
-            const trackToSelect = current_playlist?.tracks?.items[index+1]
-            dispatch({
-                type:"SELECT_TRACK",
-                track: trackToSelect
-            })
-            spotify_player.nextTrack();        
-            }
-        }
-
     if (!trackSelected) return null;
 
     const {name, artists, album} = trackSelected.track;
-    // Spotify lists the images from largest to smallest; the second is 300px wide
-    const albumArt = album?.images[1]?.url || album?.images[0]?.url;
+    // the player and the web API list the image sizes in different orders
+    const albumArt = (album?.images.find(image => image.width === 300) || album?.images[0])?.url;
 
     return (
         <div className="player_card">
@@ -75,7 +50,7 @@ export default function PlayerCard({showModalFunc}) {
             <h4>{name}</h4>
             <p>{artists[0]?.name}</p>
             <div className="player_controls">
-                <IconButton size="small" color="inherit" aria-label="Previous" onClick={setPrevTrack}>
+                <IconButton size="small" color="inherit" aria-label="Previous" onClick={()=>spotify_player.previousTrack()}>
                     <SkipPreviousIcon/>
                 </IconButton>
                 {isPlaying ?
@@ -87,7 +62,7 @@ export default function PlayerCard({showModalFunc}) {
                         <PlayCircleFilledIcon className="player_main_icon"/>
                     </IconButton>
                 }
-                <IconButton size="small" color="inherit" aria-label="Next" onClick={setNextTrack}>
+                <IconButton size="small" color="inherit" aria-label="Next" onClick={()=>spotify_player.nextTrack()}>
                     <SkipIcon/>
                 </IconButton>
             </div>

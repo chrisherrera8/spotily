@@ -53,7 +53,12 @@ function App() {
     player.addListener('playback_error', ({ message }) => { console.error("pb err: "+message); });
 
     // Playback status updates
-    // player.addListener('player_state_changed', state => { console.log(state); });
+    player.addListener('player_state_changed', playerState => {
+      dispatch({
+        type: "PLAYER_STATE_CHANGED",
+        playerState: playerState,
+      });
+    });
 
     // Ready
     player.addListener('ready', ({ device_id }) => {
