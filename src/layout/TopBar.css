@@ -39,3 +39,17 @@
     gap: 10px;
     color: white;
 }
+
+.top_bar_user button{
+    margin-left: 14px;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: rgb(202, 202, 202);
+    font: inherit;
+    cursor: pointer;
+}
+
+.top_bar_user button:hover{
+    color: white;
+}

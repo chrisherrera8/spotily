@@ -48,6 +48,12 @@ export const loginWithSpotify = async () => {
     window.location.assign(`${authEndpoint}?${params}`);
 }
 
+export const logout = () => {
+    localStorage.removeItem(LOGIN_KEY);
+    // a full page load also stops the player and clears the app's state
+    window.location.assign("/");
+}
+
 const requestToken = async (params) => {
     const res = await fetch(tokenEndpoint, {
         method: "POST",
