@@ -1,4 +1,6 @@
 .main_screen{
     display: flex;
     width: 100%;
+    /* the space between the top bar (64px) and the footer (4vh + 40px) */
+    height: calc(96vh - 104px);
 }

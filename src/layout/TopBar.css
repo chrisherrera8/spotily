@@ -1,0 +1,33 @@
+.top_bar{
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    height: 64px;
+    padding: 0 30px;
+}
+
+.top_bar nav{
+    display: flex;
+    gap: 36px;
+}
+
+.top_bar a{
+    padding: 4px 0;
+    border-bottom: 2px solid transparent;
+    color: rgb(202, 202, 202);
+    text-decoration: none;
+}
+
+.top_bar a:hover{
+    color: white;
+}
+
+/* NavLink sets aria-current on the link to the open page */
+.top_bar a[aria-current="page"]{
+    color: white;
+    border-bottom-color: var(--color-secondary);
+}
+
+.top_bar img{
+    height: 44px;
+}

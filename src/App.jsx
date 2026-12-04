@@ -5,6 +5,7 @@ import Footer  from "./layout/Footer"
 import MainScreen from "./layout/MainScreen";
 import LyricsModal from "./components/LyricsModal";
 import Sidebar from './layout/Sidebar';
+import TopBar from './layout/TopBar';
 import Search from './components/Search'
 import {BrowserRouter as Router, Route} from 'react-router-dom'; 
 import {useDataLayerValue} from "./state/DataLayer"
@@ -128,6 +129,7 @@ function App() {
               <> 
               <LyricsModal showModal={showModal} hideFunc={hideModalHandler} ></LyricsModal>
                 
+                  <TopBar/>
                   <MainScreen>
                     <Sidebar/>
                     
