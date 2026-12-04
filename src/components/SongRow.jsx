@@ -1,7 +1,7 @@
 import React from 'react'
 import "./SongRow.css"
 
-export default function SongRow({selected, track, selectFunc}) {
+export default function SongRow({selected, playing, track, selectFunc}) {
     const selectedClassName = selected? " selected" : "";
     return (
         <div className={"song_row"+selectedClassName} onClick={selectFunc}>
@@ -11,8 +11,7 @@ export default function SongRow({selected, track, selectFunc}) {
                 <p>{track?.artists.slice(0,1).map(artist => artist.name).join(", ")}
                 </p>
             </div>
-
-            
+            {playing && <div className="song_wave"><span/><span/><span/></div>}
         </div>
     )
 }
