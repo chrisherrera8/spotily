@@ -2,9 +2,10 @@ import React, {useLayoutEffect, useRef, useState} from 'react'
 import ChevronLeftIcon from "@material-ui/icons/ChevronLeft";
 import ChevronRightIcon from "@material-ui/icons/ChevronRight";
 import {IconButton} from "@material-ui/core"
+import CardFlip from "./CardFlip"
 import "./ArtistsContainer.css"
 
-export default function ArtistsContainer({artists, handleArtistSelection, isSelected, children}) {
+export default function ArtistsContainer({artists, handleArtistSelection, isSelected, flipKey, children}) {
     const listRef = useRef(null);
     const [canScrollLeft, setCanScrollLeft] = useState(false);
     const [canScrollRight, setCanScrollRight] = useState(false);
@@ -25,6 +26,7 @@ export default function ArtistsContainer({artists, handleArtistSelection, isSele
     // a layout effect, so it stops before the list is removed from the page
     useLayoutEffect(() => {
         if (!listRef.current) return;
+        listRef.current.scrollLeft = 0;
         const observer = new ResizeObserver(updateArrows);
         observer.observe(listRef.current);
         return () => observer.disconnect();
@@ -40,9 +42,9 @@ export default function ArtistsContainer({artists, handleArtistSelection, isSele
                 <ChevronLeftIcon/>
             </IconButton>
         }
-        <div className="artists_container" ref={listRef} onScroll={updateArrows}>
+        <CardFlip className="artists_container" flipKey={flipKey} listRef={listRef} onScroll={updateArrows}>
             {artists && artists.map(artist => {
-            return (<div key={artists.indexOf(artist)} 
+            return (<div key={artist.id} 
                 className={`single_artist_container ${isSelected(artist) ? "selected" : ""}`} 
                 onClick={()=>handleArtistSelection(artist)}>
                 <img src={artist?.images[2]?.url} alt=""/>
@@ -50,7 +52,7 @@ export default function ArtistsContainer({artists, handleArtistSelection, isSele
             </div>)
         })}
             
-        </div>
+        </CardFlip>
         {canScrollRight &&
             <IconButton className="artists_arrow artists_arrow_right" size="small" aria-label="Next artists" onClick={()=>scroll(1)}>
                 <ChevronRightIcon/>

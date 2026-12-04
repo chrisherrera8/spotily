@@ -1,6 +1,6 @@
 import React from 'react'
 import SongRow from './SongRow'
-import SongGrid from './SongGridFlip'
+import CardFlip from './CardFlip'
 import "./Body.css";
 import { useDataLayerValue } from '../state/DataLayer';
 
@@ -11,7 +11,7 @@ export default function SongsBody({data, selectTrack, children}) {
     return (
         <div>
             { data?.tracks && children}
-        <SongGrid data={data} filter={artist_filter}>
+        <CardFlip className="body_songs" flipKey={`${data?.id} ${artist_filter}`}>
             
         {data?.tracks?.items?.map((item) => {
             if (artist_filter.length > 0 && !item?.track?.artists[0]?.name?.includes(artist_filter)) return null;
@@ -23,13 +23,14 @@ export default function SongsBody({data, selectTrack, children}) {
                 <SongRow
                     selected={selected}
                     playing={selected && isPlaying}
-                    key={data?.tracks?.items?.indexOf(item)}
+                    // new cards for a new playlist, so they don't show the old album covers while loading
+                    key={`${data.id} ${data.tracks.items.indexOf(item)}`}
                     track={track}
                     selectFunc={selected ? undefined : () => selectTrack(item)}
                 />
             );
         })}
-      </SongGrid>
+      </CardFlip>
                     </div>
     )
 }
