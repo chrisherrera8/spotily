@@ -11,19 +11,20 @@ const onEnterInputHandler = (e, onSearchCallback) => {
 
 
 
-export default function Header({onSearch}) {
+export default function Header({onSearch, centered}) {
     const [iconDisplay, iconDisplayDispatch] =  useState(true);
 
     
 
     return (
-        <div className="header">
+        <div className={`header ${centered ? "header_centered" : ""}`}>
 
             <div className="header_left">
                 {iconDisplay && <SearchIcon/>}
                 <input className="header_input"
                  placeholder="Search for artists, songs or albums"
                   type="text"
+                  autoFocus
                   onFocus={(e)=>iconDisplayDispatch(false)}
                   onBlur={(e)=>iconDisplayDispatch(true)}
                   

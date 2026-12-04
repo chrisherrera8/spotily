@@ -29,25 +29,6 @@ const searchQueryHandler = (query, token) =>{
     return results;
 }
 
-const setArtistsAndTracks = (promises, setArtists, setTracks) =>{
-    if(!promises){
-        console.log("no data")
-        return;
-    }
-
-     promises[0]?.then(artists => {
-         console.log(artists?.artists?.items)
-        setArtists(artists?.artists?.items)
-     });
-     promises[1]?.then(tracks => {
-        console.log(tracks)
-        setTracks(tracks)
-     });
-
-}
-
-
-
 const startSongPlayback = (song, token, player_id, spotify_player, volume) =>{
     fetch(`https://api.spotify.com/v1/me/player/play?device_id=${player_id}`,
     {
@@ -72,6 +53,8 @@ export default function Search() {
 
     const [{token, player_id, spotify_player, volume}, dispatch] = useDataLayerValue()
     const [query, setQuery] = useState('');
+    // the search whose results are on screen
+    const [shownQuery, setShownQuery] = useState('');
     const [artists, setArtists] = useState([])
     const [selectedArtist, setSelectedArtist] = useState(null)
     const [tracks, setTracks] = useState([])
@@ -138,25 +121,35 @@ export default function Search() {
     }
 
     useEffect(()=>{
-        if (query.length>0){
-            const results = searchQueryHandler(query, token);
-            setArtistsAndTracks(results, setArtists, setTracks)
-        }
+        if (!query) return;
+        let outdated = false;
+        Promise.all(searchQueryHandler(query, token)).then(([artists, tracks]) => {
+            // something else may have been searched in the meantime
+            if (outdated) return;
+            setArtists(artists?.artists?.items)
+            setTracks(tracks)
+            setShownQuery(query)
+        }).catch(console.error);
+        return () => {
+            outdated = true;
+        };
     }, [query, token])
     return (
         <div className="search">
-            <Header onSearch={setQuery}/>
-            
-            <ArtistsContainer
-                artists={artists}
-                handleArtistSelection={handleArtistSelected}
-                isSelected={artist => artist === selectedArtist}
-            >
-                <h1>Artists</h1>
-            </ArtistsContainer>
-            
-            <SongsBody data = {tracks} selectTrack = {selectTrack}><h1>Songs</h1></SongsBody>
+            <Header onSearch={text => text && setQuery(text)} centered={!query}/>
 
+            {/* the key makes the results of every new search fade in */}
+            {shownQuery && <div className="search_results" key={shownQuery}>
+                <ArtistsContainer
+                    artists={artists}
+                    handleArtistSelection={handleArtistSelected}
+                    isSelected={artist => artist === selectedArtist}
+                >
+                    <h1>Artists</h1>
+                </ArtistsContainer>
+
+                <SongsBody data = {tracks} selectTrack = {selectTrack}><h1>Songs</h1></SongsBody>
+            </div>}
         </div>
     )
 }

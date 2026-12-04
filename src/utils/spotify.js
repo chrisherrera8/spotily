@@ -8,6 +8,7 @@ const tokenEndpoint = "https://accounts.spotify.com/api/token";
 const redirectUri = `${window.location.origin}/`;
 
 const VERIFIER_KEY = "spotify_code_verifier";
+const LOGIN_KEY = "spotify_login";
 
 //spotify api client id
 const clientId = import.meta.env.VITE_SPOTIFY_API_KEY;
@@ -47,13 +48,48 @@ export const loginWithSpotify = async () => {
     window.location.assign(`${authEndpoint}?${params}`);
 }
 
+export const logout = () => {
+    localStorage.removeItem(LOGIN_KEY);
+    // a full page load also stops the player and clears the app's state
+    window.location.assign("/");
+}
+
+const requestToken = async (params) => {
+    const res = await fetch(tokenEndpoint, {
+        method: "POST",
+        body: new URLSearchParams({ client_id: clientId, ...params }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+        // Spotify no longer accepts this login, so the user has to log in again
+        if (res.status === 400) localStorage.removeItem(LOGIN_KEY);
+        throw new Error(`Spotify login failed: ${data.error_description || data.error}`);
+    }
+
+    localStorage.setItem(LOGIN_KEY, JSON.stringify({
+        accessToken: data.access_token,
+        // Spotify only sends a new refresh token when the old one stops working
+        refreshToken: data.refresh_token || params.refresh_token,
+        expiresAt: Date.now() + data.expires_in * 1000,
+    }));
+    return data.access_token;
+}
+
+const restoreLogin = async () => {
+    const login = JSON.parse(localStorage.getItem(LOGIN_KEY));
+    if (!login) return null;
+    // tokens last an hour; renew early so the page doesn't start with one about to expire
+    if (login.expiresAt - Date.now() > 30 * 60 * 1000) return login.accessToken;
+    return requestToken({ grant_type: "refresh_token", refresh_token: login.refreshToken });
+}
+
 // After Spotify redirects back with ?code=..., exchange it for an access token.
-// Resolves to null when there is no login in progress.
+// Otherwise restore the saved login. Resolves to null when the user has to log in.
 export const getTokenFromSpotify = async () => {
     const params = new URLSearchParams(window.location.search);
     const code = params.get("code");
     const error = params.get("error");
-    if (!code && !error) return null;
+    if (!code && !error) return restoreLogin();
 
     const verifier = sessionStorage.getItem(VERIFIER_KEY);
     sessionStorage.removeItem(VERIFIER_KEY);
@@ -61,19 +97,12 @@ export const getTokenFromSpotify = async () => {
     window.history.replaceState(null, "", window.location.pathname);
 
     if (error) throw new Error(`Spotify login failed: ${error}`);
-    if (!verifier) return null;
+    if (!verifier) return restoreLogin();
 
-    const res = await fetch(tokenEndpoint, {
-        method: "POST",
-        body: new URLSearchParams({
-            client_id: clientId,
-            grant_type: "authorization_code",
-            code,
-            redirect_uri: redirectUri,
-            code_verifier: verifier,
-        }),
+    return requestToken({
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: redirectUri,
+        code_verifier: verifier,
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(`Spotify login failed: ${data.error_description || data.error}`);
-    return data.access_token;
 }
