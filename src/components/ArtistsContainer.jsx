@@ -1,12 +1,46 @@
-import React from 'react'
+import React, {useLayoutEffect, useRef, useState} from 'react'
+import ChevronLeftIcon from "@material-ui/icons/ChevronLeft";
+import ChevronRightIcon from "@material-ui/icons/ChevronRight";
+import {IconButton} from "@material-ui/core"
 import "./ArtistsContainer.css"
 
 export default function ArtistsContainer({artists, handleArtistSelection, isSelected, children}) {
+    const listRef = useRef(null);
+    const [canScrollLeft, setCanScrollLeft] = useState(false);
+    const [canScrollRight, setCanScrollRight] = useState(false);
+
+    const updateArrows = () => {
+        const {scrollLeft, clientWidth, scrollWidth} = listRef.current;
+        // browsers can stop a fraction of a pixel before the end
+        setCanScrollLeft(scrollLeft > 1);
+        setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 1);
+    }
+
+    const scroll = (direction) => {
+        const list = listRef.current;
+        list.scrollBy({left: direction * list.clientWidth * 0.8, behavior: "smooth"});
+    }
+
+    // the observer also runs once when it starts, which covers a new list of artists
+    // a layout effect, so it stops before the list is removed from the page
+    useLayoutEffect(() => {
+        if (!listRef.current) return;
+        const observer = new ResizeObserver(updateArrows);
+        observer.observe(listRef.current);
+        return () => observer.disconnect();
+    }, [artists])
+
     if(artists?.length>0)  
      return (
         <div>
             {children}
-        <div className="artists_container">
+        <div className="artists_scroller">
+        {canScrollLeft &&
+            <IconButton className="artists_arrow artists_arrow_left" size="small" aria-label="Previous artists" onClick={()=>scroll(-1)}>
+                <ChevronLeftIcon/>
+            </IconButton>
+        }
+        <div className="artists_container" ref={listRef} onScroll={updateArrows}>
             {artists && artists.map(artist => {
             return (<div key={artists.indexOf(artist)} 
                 className={`single_artist_container ${isSelected(artist) ? "selected" : ""}`} 
@@ -16,6 +50,12 @@ export default function ArtistsContainer({artists, handleArtistSelection, isSele
             </div>)
         })}
             
+        </div>
+        {canScrollRight &&
+            <IconButton className="artists_arrow artists_arrow_right" size="small" aria-label="Next artists" onClick={()=>scroll(1)}>
+                <ChevronRightIcon/>
+            </IconButton>
+        }
         </div>
         </div> 
     ); else return null;
