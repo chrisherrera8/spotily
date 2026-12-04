@@ -43,6 +43,14 @@
 .sidebar_single_playlist:hover{
     transform: scale(1.1);
 }
+/* drop-shadow follows the shape of the turntable, an outline would be a box */
 .sidebar_single_playlist_selected .vinyl_player{
-    outline: 3px solid var(--color-secondary);
+    filter:
+        drop-shadow(2px 0 0 var(--color-secondary))
+        drop-shadow(-2px 0 0 var(--color-secondary))
+        drop-shadow(0 2px 0 var(--color-secondary))
+        drop-shadow(0 -2px 0 var(--color-secondary));
+}
+.sidebar_single_playlist_selected .vinyl_front{
+    box-shadow: none;
 }

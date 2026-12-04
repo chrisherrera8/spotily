@@ -1,12 +1,54 @@
-/* A turntable. Everything is sized in percentages, so it scales with its width */
+/* A turntable seen from the front and above: the deck leans back and the front
+   panel faces you. Everything is sized from its width (cqw), so it scales */
 .vinyl_player{
+    container-type: inline-size;
+    /* whole pixels, so the edges of the deck and the front line up */
+    width: round(down, 100%, 2px);
+}
+
+/* the space the deck takes up once it leans back */
+.vinyl_top{
     position: relative;
+    aspect-ratio: 2 / 1;
+}
+
+.vinyl_deck{
+    position: absolute;
+    bottom: 0;
     box-sizing: border-box;
     width: 100%;
     aspect-ratio: 5 / 4;
-    border-radius: 8% / 10%;
-    background: linear-gradient(145deg, rgb(62, 62, 62), rgb(22, 22, 22));
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    border-radius: 6% 6% 0 0;
+    background: linear-gradient(to top, rgb(70, 70, 70), rgb(34, 34, 34));
+    transform: perspective(250cqw) rotateX(48deg);
+    transform-origin: bottom;
+}
+
+.vinyl_front{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: calc(2.4em + 8px);
+    padding: 0 6%;
+    border-top: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 0 0 6px 6px;
+    background: linear-gradient(rgb(44, 44, 44), rgb(16, 16, 16));
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5);
+    font-size: clamp(11px, 8cqw, 18px);
+}
+
+/* up to two lines, then cut off */
+.vinyl_name{
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    color: white;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
 }
 
 .vinyl_record{
