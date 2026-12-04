@@ -130,7 +130,7 @@ export default function PlayerBody() {
         <h1>Artists on this playlist</h1>
       </ArtistsContainer>
 
-      <SongsBody data = {current_playlist} selectTrack = {selectTrack}></SongsBody>
+      <SongsBody data = {current_playlist} selectTrack = {selectTrack} artistFilter={artist_filter}></SongsBody>
     </div>
   );
 }
