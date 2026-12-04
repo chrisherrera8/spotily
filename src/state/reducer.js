@@ -18,7 +18,7 @@ export const initialState ={
 };
 
 // Spotify may play another version of a track, with the original's ID in linked_from
-const isSameTrack = (a, b) => {
+export const isSameTrack = (a, b) => {
     const ids = [a?.id, a?.linked_from?.id].filter(Boolean);
     return ids.includes(b?.id) || ids.includes(b?.linked_from?.id);
 };

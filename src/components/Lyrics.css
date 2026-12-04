@@ -1,5 +1,6 @@
 /* Fills the space below the player's controls, which is empty until the card is pulled up */
 .lyrics{
+    position: relative; /* so a line's offsetTop is measured from here */
     flex: 1;
     min-height: 0;
     width: 100%;
@@ -20,6 +21,21 @@
 .lyrics p{
     margin: 20px 0;
     font-size: 1.2em;
+}
+
+.lyrics .synced_line{
+    opacity: .4;
+    transition: opacity .2s;
+}
+
+.lyrics .synced_line[aria-current="true"]{
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference){
+    .lyrics{
+        scroll-behavior: smooth;
+    }
 }
 
 .lyrics .MuiCircularProgress-root{
