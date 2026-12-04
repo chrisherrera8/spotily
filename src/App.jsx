@@ -1,4 +1,4 @@
-import React, {useEffect, useRef} from "react"
+import React, {useEffect, useRef, useState} from "react"
 import './App.css';
 import Login from './components/Login'
 import PlayerCard from "./layout/PlayerCard"
@@ -34,6 +34,9 @@ const getSinglePlaylist = (token, playlist)=>{
 
 function App() {
   const [{token}, dispatch] = useDataLayerValue();
+
+  // true until we know if there is a saved login, so the login page doesn't flash on refresh
+  const [checkingLogin, setCheckingLogin] = useState(true);
 
   const playerCreated = useRef(false);
 
@@ -113,7 +116,7 @@ function App() {
       })
 
     }
-    }).catch(console.error);
+    }).catch(console.error).finally(() => setCheckingLogin(false));
 
   },[dispatch]);
 
@@ -139,7 +142,7 @@ function App() {
                   </MainScreen>
                 </>
             )
-            : (<Login/>)
+            : !checkingLogin && (<Login/>)
           }
       </div>
     </Router>
