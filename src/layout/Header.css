@@ -30,19 +30,6 @@
     color:white
 }
 
-.header_right h4 {
-    margin-left: 10px;
-    color: white;
-    
-}
-
-.header_right{
-    display: flex;
-    align-items: center;
-    padding: 0%;
-    height: fit-content;
-}
-
 .header_input{
     border:0px;
     appearance: none;

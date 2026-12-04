@@ -28,6 +28,14 @@
     border-bottom-color: var(--color-secondary);
 }
 
-.top_bar img{
+.top_bar > img{
     height: 44px;
+}
+
+.top_bar_user{
+    display: flex;
+    align-items: center;
+    justify-self: end;
+    gap: 10px;
+    color: white;
 }

@@ -1,8 +1,6 @@
 import React, {useState} from 'react'
 import './Header.css'
 import SearchIcon from "@material-ui/icons/Search"
-import {Avatar} from "@material-ui/core"
-import {useDataLayerValue} from "../state/DataLayer"
 
 const onEnterInputHandler = (e, onSearchCallback) => {
     if(e.code==='Enter'){
@@ -14,7 +12,6 @@ const onEnterInputHandler = (e, onSearchCallback) => {
 
 
 export default function Header({onSearch}) {
-    const [{user}] = useDataLayerValue();
     const [iconDisplay, iconDisplayDispatch] =  useState(true);
 
     
@@ -33,10 +30,6 @@ export default function Header({onSearch}) {
                   onKeyUp={e => onEnterInputHandler(e, onSearch)}/>
 
 
-            </div>
-            <div className="header_right">
-                <Avatar src={user?.images[0]?.url} alt="RQ"/>
-                <h4>{user?.display_name}</h4>
             </div>
         </div>
     )
