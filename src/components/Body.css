@@ -61,6 +61,7 @@
 }
 
 .body_songs{
+    position: relative;
     margin: 10px 0px;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

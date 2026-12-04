@@ -1,5 +1,6 @@
 import React from 'react'
 import SongRow from './SongRow'
+import SongGrid from './SongGridFlip'
 import "./Body.css";
 import { useDataLayerValue } from '../state/DataLayer';
 
@@ -10,7 +11,7 @@ export default function SongsBody({data, selectTrack, children}) {
     return (
         <div>
             { data?.tracks && children}
-        <div className="body_songs">
+        <SongGrid data={data} filter={artist_filter}>
             
         {data?.tracks?.items?.map((item) => {  
             if (trackSelected === item) {
@@ -36,7 +37,7 @@ export default function SongsBody({data, selectTrack, children}) {
                         }
                     return null;
                     })}
-      </div>
+      </SongGrid>
                     </div>
     )
 }
