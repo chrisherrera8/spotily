@@ -13,13 +13,12 @@
 
 .body_info{
     display: flex;
-    align-items: flex-start;
-    padding: 10px;
+    align-items: center;
+    padding: 0 10px 10px;
 }
 
 .body_info h2 {
-    font-size: 48px;
-    margin-bottom: 10px;
+    font-size: 28px;
 }
 
 .body_info p {
@@ -29,8 +28,14 @@
 
 .body_info .playlist_card {
     flex-shrink: 0;
-    width: 25vh;
+    width: 12vh;
+    height: auto;
     margin: 0 20px;
+}
+
+/* the name is already next to the card */
+.body_info .playlist_card_name {
+    display: none;
 }
 
 .body_song {
@@ -45,8 +50,9 @@
 }
 
 .body_sh {
-    font-size: 80px !important;
-    margin-left: 10px;
+    display: block !important;
+    font-size: 44px !important;
+    margin-left: -4px;
 
 }
 .body_sh:hover{
