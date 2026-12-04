@@ -27,7 +27,13 @@
     background-color: rgba(0, 0, 0, 0.7);
     backdrop-filter: blur(12px);
     color: white;
+    transition: height .4s ease-out;
     animation: player_card_enter .4s ease-out;
+}
+
+/* pulled up to show the lyrics, with room for the record above it */
+.player_card_expanded{
+    height: calc(100% - var(--record-overlap) - 20px);
 }
 
 @keyframes player_card_enter{
@@ -36,21 +42,29 @@
     }
 }
 
-.player_card h4,
-.player_card p{
+.player_card > h4,
+.player_card > p{
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.player_card h4{
+.player_card > h4{
     margin-top: 6px;
 }
 
-.player_card p{
+.player_card > p{
     font-size: 13px;
     color: rgb(212, 212, 212);
+}
+
+/* opens the lyrics, then minimizes the card */
+.player_card .lyrics_button{
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    color: var(--color-secondary);
 }
 
 /* A black record with a red label, which the album art covers */

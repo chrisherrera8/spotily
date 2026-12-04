@@ -1,17 +1,20 @@
 import './PlayerCard.css'
 
-import React from 'react'
+import React, {useState} from 'react'
 import MusicNote from "@material-ui/icons/MusicNote";
 import SkipIcon from "@material-ui/icons/SkipNext";
 import SkipPreviousIcon from "@material-ui/icons/SkipPrevious";
 import PlayCircleFilledIcon from "@material-ui/icons/PlayCircleFilled";
 import PauseCircleFilledIcon from '@material-ui/icons/PauseCircleFilled';
+import ExpandMoreIcon from "@material-ui/icons/ExpandMore";
 import VolumeDownIcon from "@material-ui/icons/VolumeDown"
 import {IconButton, Slider} from "@material-ui/core"
 import { useDataLayerValue } from '../state/DataLayer';
+import Lyrics from '../components/Lyrics';
 
-export default function PlayerCard({showModalFunc}) {
+export default function PlayerCard() {
     const [{spotify_player, trackSelected, isPlaying, volume}, dispatch] = useDataLayerValue();
+    const [isExpanded, setExpanded] = useState(false);
     const pausePlayBack = () => {
         spotify_player.pause();
         dispatch({
@@ -43,7 +46,10 @@ export default function PlayerCard({showModalFunc}) {
     const albumArt = (album?.images.find(image => image.width === 300) || album?.images[0])?.url;
 
     return (
-        <div className="player_card">
+        <div className={isExpanded ? "player_card player_card_expanded" : "player_card"}>
+            <IconButton className="lyrics_button" size="small" aria-label={isExpanded ? "Minimize" : "Lyrics"} onClick={()=>setExpanded(!isExpanded)}>
+                {isExpanded ? <ExpandMoreIcon/> : <MusicNote/>}
+            </IconButton>
             <div className="record">
                 {albumArt && <img src={albumArt} alt=""/>}
             </div>
@@ -69,10 +75,8 @@ export default function PlayerCard({showModalFunc}) {
             <div className="player_extras">
                 <VolumeDownIcon fontSize="small"/>
                 <Slider aria-label="Volume" value={volume*100} onChange={(e, val)=>setVolume(val)}/>
-                <IconButton size="small" color="inherit" aria-label="Lyrics" onClick={showModalFunc}>
-                    <MusicNote fontSize="small"/>
-                </IconButton>
             </div>
+            <Lyrics/>
         </div>
     )
 }

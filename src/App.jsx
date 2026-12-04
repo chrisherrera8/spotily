@@ -1,9 +1,8 @@
-import React, {useState, useEffect, useRef} from "react"
+import React, {useEffect, useRef} from "react"
 import './App.css';
 import Login from './components/Login'
 import PlayerCard from "./layout/PlayerCard"
 import MainScreen from "./layout/MainScreen";
-import LyricsModal from "./components/LyricsModal";
 import Sidebar from './layout/Sidebar';
 import TopBar from './layout/TopBar';
 import Search from './components/Search'
@@ -118,22 +117,12 @@ function App() {
 
   },[dispatch]);
 
-  const [showModal, setShowModal] = useState(false);
-  const hideModalHandler = () => {
-      setShowModal(false);
-  }
-  const toggleModal = () => {
-      setShowModal(!showModal);
-  }
-
   return (
     <Router>
       <div className="App">
           {
             token ? (
               <> 
-              <LyricsModal showModal={showModal} hideFunc={hideModalHandler} ></LyricsModal>
-                
                   <TopBar/>
                   <MainScreen>
                     <Sidebar/>
@@ -145,7 +134,7 @@ function App() {
                         <Search/>
                       </Route>
 
-                      <PlayerCard showModalFunc = {toggleModal}/>
+                      <PlayerCard/>
                     </div>
                   </MainScreen>
                 </>
