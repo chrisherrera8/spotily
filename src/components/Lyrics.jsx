@@ -1,27 +1,16 @@
 import React, {useState, useEffect} from 'react'
 
 import {formatString} from '../utils/utils.js';
-import "./LyricsModal.css"
+import "./Lyrics.css"
 import { useDataLayerValue } from '../state/DataLayer';
 
-import { makeStyles } from '@material-ui/core/styles';
 import CircularProgress from '@material-ui/core/CircularProgress';
 
-const useStyles = makeStyles((theme) => ({
-    root: {
-      display: 'flex',
-      '& > * + *': {
-        marginLeft: theme.spacing(2),
-      },
-    },
-  }));
-
-export default function LyricsModal({showModal, hideFunc}) {
+export default function Lyrics() {
     const [{trackSelected}] = useDataLayerValue();
     const [songLyrics, setLyrics] = useState("No Lyircs")
     const [isLoading, setLoading] = useState(false);
     console.log(import.meta.env.VITE_LYRICS_URL)
-    const classes = useStyles();
 
     useEffect(()=>{
         if(trackSelected){
@@ -51,25 +40,20 @@ export default function LyricsModal({showModal, hideFunc}) {
         }
     }, [trackSelected])
 
-    const showClassName = showModal ? " display-block" : " display-none";
     let ids = 0;
     const getId = ()=>{
         ids +=1;
         return ids
     }
     return (
-        <div className={"lyrics_modal"+ showClassName}>
-            <div className ="lyrics">
-                <div className ="lyrics_title"> {trackSelected?.track?.name} </div>
-                <div className =" lyrics_modal_lyircs">
-                    { !isLoading ? formatString(songLyrics, 7).map(piece=>(
-                        <p key={getId()}>{piece}</p>
-                        )) :     <div className={classes.root}>
-                                    <CircularProgress />
-                                     </div>
-                    }
-                </div>
-            </div>
+        <div className="lyrics">
+            {isLoading ?
+                <CircularProgress color="inherit"/>
+            :
+                formatString(songLyrics, 7).map(piece=>(
+                    <p key={getId()}>{piece}</p>
+                ))
+            }
         </div>
     )
 }

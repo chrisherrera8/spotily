@@ -1,13 +1,10 @@
 
 .body{
     padding: 20px;
-    border: 1px solid rgb(0, 0, 0);
     flex : 5;
     min-width: 600px;
-    height: 87vh;
     color:white;
     overflow-y: overlay;
-    background: rgb(0, 0, 0)
 }
 
 .body::-webkit-scrollbar{
@@ -16,13 +13,12 @@
 
 .body_info{
     display: flex;
-    align-items: flex-start;
-    padding: 10px;
+    align-items: center;
+    padding: 0 10px 10px;
 }
 
 .body_info h2 {
-    font-size: 48px;
-    margin-bottom: 10px;
+    font-size: 28px;
 }
 
 .body_info p {
@@ -30,10 +26,16 @@
     
 }
 
-.body_info img {
-    height : 20vh;
-    margin : 0 20px;
-    box-shadow: 0 4px 60px #282828
+.body_info .playlist_card {
+    flex-shrink: 0;
+    width: 12vh;
+    height: auto;
+    margin: 0 20px;
+}
+
+/* the name is already next to the card */
+.body_info .playlist_card_name {
+    display: none;
 }
 
 .body_song {
@@ -48,8 +50,9 @@
 }
 
 .body_sh {
-    font-size: 80px !important;
-    margin-left: 10px;
+    display: block !important;
+    font-size: 44px !important;
+    margin-left: -4px;
 
 }
 .body_sh:hover{
@@ -59,9 +62,7 @@
 
 .body_songs{
     margin: 10px 0px;
-    display: flex;
-    flex-wrap: wrap;
-    background-color: rgb(8, 8, 8);
-    border-radius: 30px;
-    width: 98%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
 }

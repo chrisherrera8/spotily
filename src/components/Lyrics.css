@@ -1,0 +1,27 @@
+/* Fills the space below the player's controls, which is empty until the card is pulled up */
+.lyrics{
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow-y: auto;
+    text-align: center;
+    visibility: hidden;
+    transition: visibility .4s;
+}
+
+.player_card_expanded .lyrics{
+    visibility: visible;
+}
+
+.lyrics::-webkit-scrollbar{
+    display: none;
+}
+
+.lyrics p{
+    margin: 20px 0;
+    font-size: 1.2em;
+}
+
+.lyrics .MuiCircularProgress-root{
+    margin-top: 20px;
+}

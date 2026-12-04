@@ -1,0 +1,69 @@
+/* A vinyl record on a card, with the playlist name below it */
+.playlist_card{
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(8px);
+    color: white;
+    text-align: center;
+}
+
+.vinyl_record{
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    overflow: hidden;
+    background-color: rgb(12, 12, 12);
+    animation: vinyl_spin 4s linear infinite paused;
+}
+
+.playlist_card:hover .vinyl_record{
+    animation-play-state: running;
+}
+
+/* the playlist image, with a black rim left around it */
+.vinyl_record img{
+    position: absolute;
+    inset: 4%;
+    width: 92%;
+    height: 92%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* center hole, red label and grooves, on top of the image */
+.vinyl_record::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(circle closest-side, black 5%, rgb(135, 10, 34) 6% 24%, rgba(0, 0, 0, 0.6) 25% 27%, transparent 28%),
+        repeating-radial-gradient(circle closest-side, transparent 0 5%, rgba(0, 0, 0, 0.35) 6% 7%);
+}
+
+/* up to two lines, then cut off */
+.playlist_card_name{
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    margin-top: 8px;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+@keyframes vinyl_spin{
+    to{
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce){
+    .vinyl_record{
+        animation: none;
+    }
+}

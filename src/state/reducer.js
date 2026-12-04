@@ -8,12 +8,19 @@ export const initialState ={
     tracks : null, // list of the tracks inside the current play list to display on main screen along with a property to check if 
                     //it is selected
     trackSelected : null,
+    replacedTracks : [], // songs a click just replaced; Spotify can still send events for them
     player_id: null,
     spotify_player:null,
     artist_filter:"",
     isPlaying:false,
     volume:1,
     token:null//"BQBVSb1nFNbCcpcsstzWqDj44xfNZNbhqfm5OKDqXTrQ1p8PT4…PGDRzsnC0Gh0oho_YC8Fc9voYwXN6tVnmPLJ22jDQ2f6ppQdV"
+};
+
+// Spotify may play another version of a track, with the original's ID in linked_from
+const isSameTrack = (a, b) => {
+    const ids = [a?.id, a?.linked_from?.id].filter(Boolean);
+    return ids.includes(b?.id) || ids.includes(b?.linked_from?.id);
 };
 
 export const reducer = (state, action) => {
@@ -57,8 +64,27 @@ export const reducer = (state, action) => {
             return{
                 ...state,
                 trackSelected : action.track,
+                replacedTracks : [...state.replacedTracks, state.trackSelected?.track]
+                    .filter(track => track && !isSameTrack(track, action.track.track)),
                 isPlaying :  action.isPlaying
             }
+        case 'PLAYER_STATE_CHANGED': {
+            // there is no track when playback moves to another device
+            const track = action.playerState?.track_window?.current_track;
+            if(!track) return {...state, isPlaying: false};
+            if(state.replacedTracks.some(replaced => isSameTrack(replaced, track))) return state;
+
+            // keep the same object for the same song, so its lyrics aren't fetched again
+            const trackSelected = isSameTrack(state.trackSelected?.track, track)
+                ? state.trackSelected
+                : state.current_playlist?.tracks?.items?.find(item => isSameTrack(item.track, track)) || {track};
+            return{
+                ...state,
+                trackSelected,
+                replacedTracks : [],
+                isPlaying : !action.playerState.paused
+            }
+        }
         case 'SET_PLAYER_ID':
             return{
                 ...state,

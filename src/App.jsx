@@ -1,10 +1,10 @@
-import React, {useState, useEffect, useRef} from "react"
+import React, {useEffect, useRef} from "react"
 import './App.css';
 import Login from './components/Login'
-import Footer  from "./layout/Footer"
+import PlayerCard from "./layout/PlayerCard"
 import MainScreen from "./layout/MainScreen";
-import LyricsModal from "./components/LyricsModal";
 import Sidebar from './layout/Sidebar';
+import TopBar from './layout/TopBar';
 import Search from './components/Search'
 import {BrowserRouter as Router, Route} from 'react-router-dom'; 
 import {useDataLayerValue} from "./state/DataLayer"
@@ -52,7 +52,12 @@ function App() {
     player.addListener('playback_error', ({ message }) => { console.error("pb err: "+message); });
 
     // Playback status updates
-    // player.addListener('player_state_changed', state => { console.log(state); });
+    player.addListener('player_state_changed', playerState => {
+      dispatch({
+        type: "PLAYER_STATE_CHANGED",
+        playerState: playerState,
+      });
+    });
 
     // Ready
     player.addListener('ready', ({ device_id }) => {
@@ -112,32 +117,25 @@ function App() {
 
   },[dispatch]);
 
-  const [showModal, setShowModal] = useState(false);
-  const hideModalHandler = () => {
-      setShowModal(false);
-  }
-  const toggleModal = () => {
-      setShowModal(!showModal);
-  }
-
   return (
     <Router>
       <div className="App">
           {
             token ? (
               <> 
-              <LyricsModal showModal={showModal} hideFunc={hideModalHandler} ></LyricsModal>
-                
+                  <TopBar/>
                   <MainScreen>
                     <Sidebar/>
-                    
-                    <Route exact path = "/" render={(props)=>(
-                      <PlayerBody/>)}/>  
-                    <Route path ="/search">
-                      <Search/>
-                    </Route>
 
-                     <Footer showModalFunc = {toggleModal}/>
+                    <div className="main_content">
+                      <Route exact path = "/" render={(props)=>(
+                        <PlayerBody/>)}/>  
+                      <Route path ="/search">
+                        <Search/>
+                      </Route>
+
+                      <PlayerCard/>
+                    </div>
                   </MainScreen>
                 </>
             )

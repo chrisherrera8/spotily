@@ -1,13 +1,11 @@
 .sidebar {
-    border:1px solid rgb(0, 0, 0);
-    height:92vh;
     flex:0.2;
-    background: linear-gradient(320deg, rgb(0, 0, 0) 95% , rgba(221, 120, 4) );
     color: white;
     min-width: 200px;
     flex: 1;
     max-width: 300px;
     /* width: 30%; */
+    padding-top: 20px;
     padding-left: 10px;
     padding-right: 10px;
     overflow-y: overlay;
@@ -19,14 +17,10 @@
     display: none;
 }
 
-.sidebar_logo{
-    /* margin-right: auto; */
-    height:100px;
-    width:100px;
-    object-fit:contain;
-    left: -50%;
-    transform: translateX(50%);
-
+.sidebar hr {
+    border: 1px solid #282828;
+    width: 100%;
+    margin: 10px auto;
 }
 
 .sidebar_title{
@@ -36,31 +30,19 @@
 }
 
 .sidebar_playlists{
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
     padding: 10px 15px;
-
-}
-
-
-.sidebar_playlists img{
-    width: 60px;
-    object-fit: contain;
 }
 
 .sidebar_single_playlist{
-    margin:10px;
+    cursor: pointer;
+    transition: transform linear .1s;
 }
 .sidebar_single_playlist:hover{
     transform: scale(1.1);
-    transition:linear .1s;
-    cursor: pointer;
 }
-.sidebar_single_playlist_selected img {
-    border: 3px solid rgba(221, 120, 4);
-    margin:7px;
-   
-    /* transition: linear .1s; */
-
-
+.sidebar_single_playlist_selected .playlist_card{
+    outline: 2px solid var(--color-secondary);
 }
