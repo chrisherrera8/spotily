@@ -1,18 +1,24 @@
-import React, {useState, useEffect} from 'react'
+import React, {useState, useEffect, useLayoutEffect, useRef} from 'react'
 
 import {formatString} from '../utils/utils.js';
 import "./Lyrics.css"
 import { useDataLayerValue } from '../state/DataLayer';
+import { isSameTrack } from '../state/reducer';
 
 import CircularProgress from '@material-ui/core/CircularProgress';
 
-export default function Lyrics() {
-    const [{trackSelected}] = useDataLayerValue();
+export default function Lyrics({isExpanded}) {
+    const [{trackSelected, spotify_player, isPlaying}] = useDataLayerValue();
     const [songLyrics, setLyrics] = useState("No Lyircs")
+    const [syncedLyrics, setSyncedLyrics] = useState([])
+    const [position, setPosition] = useState(-1) // milliseconds, -1 until the player is on this song
+    const lyricsRef = useRef(null)
     const [isLoading, setLoading] = useState(false);
-    console.log(import.meta.env.VITE_LYRICS_URL)
 
     useEffect(()=>{
+        let outdated = false;
+        setSyncedLyrics([])
+        setPosition(-1)
         if(trackSelected){
         console.log(trackSelected)
         const lyricsBaseUrl = new URL(import.meta.env.VITE_LYRICS_URL);
@@ -25,20 +31,60 @@ export default function Lyrics() {
         fetch(lyricsBaseUrl)
         .then(res => res.json()        )
         .then(data=>{
+            // another song may have been selected in the meantime
+            if(outdated) return;
+            // first, so the lines are on the page when the current one is scrolled to
+            setLoading(false)
             if(data){
                 setLyrics(data.lyrics)
+                setSyncedLyrics(data.syncedLyrics)
             }
             else {
                 setLyrics("no lyrics")
             }
-            setLoading(false)
         })
-        .catch(e=>{setLyrics("No Lyrics")
-
-        setLoading(false)
-    });
+        .catch(e=>{
+            if(outdated) return;
+            setLyrics("No Lyrics")
+            setLoading(false)
+        });
         }
+        return () => { outdated = true }
     }, [trackSelected])
+
+    useEffect(()=>{
+        if(!isExpanded || !spotify_player) return;
+        let outdated = false;
+        const updatePosition = async () => {
+            // null if playing on another device
+            const state = await spotify_player.getCurrentState();
+            // after a click, the player is briefly still on the previous song
+            if(!outdated && isSameTrack(trackSelected?.track, state?.track_window.current_track)){
+                setPosition(state.position)
+            }
+        }
+        updatePosition()
+        const timer = isPlaying && setInterval(updatePosition, 250);
+        return () => {
+            outdated = true;
+            clearInterval(timer)
+        }
+    }, [isExpanded, isPlaying, spotify_player, trackSelected])
+
+    const currentLine = syncedLyrics.findLastIndex(line => line.timeMs <= position);
+
+    useLayoutEffect(()=>{
+        if(currentLine === -1) return;
+        const lyrics = lyricsRef.current;
+        // runs right away, and again while the card grows
+        const observer = new ResizeObserver(()=>{
+            const line = lyrics.children[currentLine];
+            // scrollIntoView could also scroll the page behind the card
+            lyrics.scrollTo({top: line.offsetTop + line.offsetHeight/2 - lyrics.clientHeight/2})
+        })
+        observer.observe(lyrics)
+        return () => observer.disconnect()
+    }, [currentLine])
 
     let ids = 0;
     const getId = ()=>{
@@ -46,9 +92,13 @@ export default function Lyrics() {
         return ids
     }
     return (
-        <div className="lyrics">
+        <div className="lyrics" ref={lyricsRef}>
             {isLoading ?
                 <CircularProgress color="inherit"/>
+            : syncedLyrics.length > 0 ?
+                syncedLyrics.map((line, i)=>(
+                    <p key={i} className="synced_line" aria-current={i === currentLine}>{line.text}</p>
+                ))
             :
                 formatString(songLyrics, 7).map(piece=>(
                     <p key={getId()}>{piece}</p>

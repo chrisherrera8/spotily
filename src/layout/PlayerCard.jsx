@@ -76,7 +76,7 @@ export default function PlayerCard() {
                 <VolumeDownIcon fontSize="small"/>
                 <Slider aria-label="Volume" value={volume*100} onChange={(e, val)=>setVolume(val)}/>
             </div>
-            <Lyrics/>
+            <Lyrics isExpanded={isExpanded}/>
         </div>
     )
 }
