@@ -17,12 +17,15 @@
     position: absolute;
     z-index: 1;
     /* centered on the artist pictures */
-    top: 73px;
+    top: 68px;
+    padding: 8px;
     color: white;
-    background-color: rgba(0, 0, 0, 0.7);
+    background-color: rgba(0, 0, 0, 0.9);
+    transition: transform .1s ease-in;
 }
 .artists_scroller .artists_arrow:hover{
     background-color: black;
+    transform: scale(1.2);
 }
 .artists_arrow_left{
     left: 0;
