@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import "./Body.css";
 import SongsBody from './SongsBody'
+import VinylPlayer from './VinylPlayer'
 import ArtistsContainer from "./ArtistsContainer";
 import { useDataLayerValue } from "../state/DataLayer";
 import PlayCircleFilledIcon from "@material-ui/icons/PlayCircleFilled";
@@ -100,7 +101,7 @@ export default function PlayerBody() {
   return (
     <div className="body">
       <div className="body_info">
-        <img src={current_playlist?.images[0]?.url} alt="" />
+        <VinylPlayer playlist={current_playlist} active />
         <div className="body__infoText">
           <strong>PLAYLIST</strong>
           <h2>{current_playlist?.name}</h2>

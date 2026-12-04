@@ -1,0 +1,100 @@
+/* A turntable. Everything is sized in percentages, so it scales with its width */
+.vinyl_player{
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    aspect-ratio: 5 / 4;
+    border-radius: 8% / 10%;
+    background: linear-gradient(145deg, rgb(62, 62, 62), rgb(22, 22, 22));
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.vinyl_record{
+    position: absolute;
+    top: 6%;
+    left: 5%;
+    height: 88%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    overflow: hidden;
+    background-color: rgb(12, 12, 12);
+    animation: vinyl_spin 4s linear infinite paused;
+}
+
+.vinyl_player:hover .vinyl_record{
+    animation-play-state: running;
+}
+
+/* the playlist image, with a black rim left around it */
+.vinyl_record img{
+    position: absolute;
+    inset: 4%;
+    width: 92%;
+    height: 92%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* center hole, red label and grooves, on top of the image */
+.vinyl_record::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(circle closest-side, black 5%, rgb(135, 10, 34) 6% 24%, rgba(0, 0, 0, 0.6) 25% 27%, transparent 28%),
+        repeating-radial-gradient(circle closest-side, transparent 0 5%, rgba(0, 0, 0, 0.35) 6% 7%);
+}
+
+/* parked beside the record, and moved onto it for the open playlist */
+.vinyl_arm{
+    position: absolute;
+    top: 17%;
+    left: 87%;
+    width: 2.5%;
+    height: 62%;
+    border-radius: 99px;
+    background-color: rgb(215, 215, 215);
+    transform-origin: top;
+    transition: transform .5s ease-out;
+}
+
+.vinyl_player_active .vinyl_arm{
+    transform: rotate(30deg);
+}
+
+/* the pivot */
+.vinyl_arm::before{
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 400%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: rgb(150, 150, 150);
+    transform: translate(-50%, -50%);
+}
+
+/* the needle */
+.vinyl_arm::after{
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: -75%;
+    width: 250%;
+    height: 16%;
+    border-radius: 2px;
+    background-color: rgb(235, 235, 235);
+}
+
+@keyframes vinyl_spin{
+    to{
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce){
+    .vinyl_record{
+        animation: none;
+    }
+}

@@ -27,10 +27,10 @@
     
 }
 
-.body_info img {
-    height : 20vh;
-    margin : 0 20px;
-    box-shadow: 0 4px 60px #282828
+.body_info .vinyl_player {
+    flex-shrink: 0;
+    width: 25vh;
+    margin: 0 20px;
 }
 
 .body_song {
