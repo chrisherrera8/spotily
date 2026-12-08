@@ -10,6 +10,7 @@ import ExpandMoreIcon from "@material-ui/icons/ExpandMore";
 import {IconButton} from "@material-ui/core"
 import { useDataLayerValue } from '../state/DataLayer';
 import Lyrics from '../components/Lyrics';
+import SongProgress from './SongProgress';
 import VolumeControl from './VolumeControl';
 
 export default function PlayerCard() {
@@ -64,6 +65,7 @@ export default function PlayerCard() {
                 </IconButton>
                 <VolumeControl/>
             </div>
+            <SongProgress key={trackSelected.track.id}/>
             <Lyrics isExpanded={isExpanded}/>
         </div>
     )

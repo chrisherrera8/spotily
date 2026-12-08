@@ -109,6 +109,41 @@
     font-size: 36px;
 }
 
+.song_progress{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    font-size: 11px;
+    color: rgb(212, 212, 212);
+    font-variant-numeric: tabular-nums;
+}
+
+.song_progress .MuiSlider-root{
+    color: white;
+    padding: 10px 0;
+}
+
+.song_progress .MuiSlider-rail{
+    opacity: 0.3;
+}
+
+/* the knob only shows while the bar is pointed at or used */
+.song_progress .MuiSlider-thumb{
+    transform: scale(0);
+    transition: transform .15s ease-out;
+}
+
+.song_progress:hover .MuiSlider-thumb,
+.song_progress .MuiSlider-thumb.Mui-focusVisible,
+.song_progress .MuiSlider-thumb.MuiSlider-active{
+    transform: scale(1);
+}
+
+.song_progress:hover .MuiSlider-track{
+    color: var(--color-secondary);
+}
+
 .volume_control{
     position: absolute;
     left: calc(100% + 16px);
