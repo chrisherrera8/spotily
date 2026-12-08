@@ -1,24 +1,42 @@
 .login {
-    display:grid;
-    place-items:center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(24px, 6dvh, 64px);
     height: 100vh;
     height: 100dvh;
-    background-color: black;
+    position: relative;
+    overflow: hidden;
+    /* the logged-in gradient, without the still lines: MovingLines draws those */
+    background: linear-gradient(115deg, var(--gradient-start) 15%, var(--gradient-end));
 }
 
-/* the logo is 500px wide, wider than a phone */
+/* in front of the moving lines */
+.login > :not(.moving_lines) {
+    position: relative;
+}
+
+/* big, but leaving room around it: 65% of the width, or about 40% of the height
+   (the logo is about twice as wide as tall) */
 .login > img {
-    max-width: 90vw;
+    width: min(65vw, 75dvh, 760px);
+}
+
+@media (max-width: 700px){
+    .login > img {
+        width: min(80vw, 75dvh);
+    }
 }
 
 .login > button {
-    padding:15px;
+    padding: 0.8em 2em;
     border-radius: 90px;
     background-color: #1db954;
     font-weight: 500;
     color: white;
     border: none;
     font-family: inherit;
-    font-size: inherit;
+    font-size: clamp(18px, 3dvh, 28px);
     cursor: pointer;
 }

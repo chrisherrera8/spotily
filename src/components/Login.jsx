@@ -1,15 +1,15 @@
 import React from 'react'
 import './Login.css'
 import { loginWithSpotify } from '../utils/spotify'
-import logo from '../images/spotilyLogo.png'
+import logo from '../images/spotilyLogoTransparent.png'
+import MovingLines from './MovingLines'
 
 
 
 export default function Login() {
     return (
         <div className="login">
-            {/* Spotify Log in  */}
-            <h1>Log in Component</h1>
+            <MovingLines/>
             <img src= {logo} alt=""></img>
                 <button onClick={loginWithSpotify}>Log into Spotify</button>
         </div>
