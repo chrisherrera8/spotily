@@ -14,6 +14,14 @@ export const initialState ={
     artist_filter:"",
     isPlaying:false,
     volume:1,
+    // kept here so the results are still there after leaving the search page
+    search: {
+        query: "", // the last search asked for
+        shownQuery: "", // the search whose results are on screen
+        artists: [],
+        tracks: [],
+        selectedArtist: null,
+    },
     token:null//"BQBVSb1nFNbCcpcsstzWqDj44xfNZNbhqfm5OKDqXTrQ1p8PT4…PGDRzsnC0Gh0oho_YC8Fc9voYwXN6tVnmPLJ22jDQ2f6ppQdV"
 };
 
@@ -105,6 +113,36 @@ export const reducer = (state, action) => {
                 ...state,
                 isPlaying:action.isPlaying
             }  
+        case 'SEARCH':
+            return{
+                ...state,
+                search: {...state.search, query: action.query}
+            }
+        case 'SET_SEARCH_RESULTS':
+            // something else may have been searched in the meantime
+            if(action.query !== state.search.query) return state;
+            return{
+                ...state,
+                search: {
+                    ...state.search,
+                    shownQuery: action.query,
+                    artists: action.artists,
+                    tracks: action.tracks,
+                    selectedArtist: null
+                }
+            }
+        case 'SELECT_SEARCH_ARTIST':
+            return{
+                ...state,
+                search: {...state.search, selectedArtist: action.artist}
+            }
+        case 'SET_ARTIST_TRACKS':
+            // another artist may have been selected in the meantime
+            if(action.artist !== state.search.selectedArtist) return state;
+            return{
+                ...state,
+                search: {...state.search, tracks: action.tracks}
+            }
         case 'SET_VOLUME':
             return{
                 ...state,
