@@ -64,6 +64,7 @@ const respond = (url) => {
     if (pathname === "/v1/artists/sia/albums") return Promise.resolve({items: [], next: null})
     if (pathname === "/v1/artists/queen/top-tracks") return queenTopTracksResponse
     if (pathname === "/v1/artists/sia/top-tracks") return Promise.resolve({tracks: []})
+    if (pathname === "/v1/me/player/play") return Promise.resolve(null)
     if (pathname === "/v1/albums/25/tracks") return Promise.resolve({items: [whenWeWereYoung], next: null})
     return Promise.reject(new Error(`unexpected ${url}`))
 }
@@ -474,6 +475,20 @@ test("finds the popular songs by searching when Spotify has removed top tracks",
     expect(screen.queryByText("Skyfall")).not.toBeNull()
     expect(screen.queryByText("Someone Else's Song")).toBeNull()
     expect(screen.queryByText("Hello")).toBeNull()
+})
+
+test("plays the clicked song with the rest of the list, so the player can skip through it", async () => {
+    app()
+    search('artist:"Adele"')
+    await screen.findByText("Someone Else's Song")
+    const row = screen.getByText("Someone Else's Song")
+
+    fireEvent.click(row)
+
+    const plays = fetchMock.mock.calls.filter(([url]) => url.includes("/v1/me/player/play"))
+    expect(plays.map(([, options]) => JSON.parse(options.body))).toEqual([
+        {uris: ["spotify:track:skyfall", "spotify:track:other"], offset: {position: 1}},
+    ])
 })
 
 test("stops asking for top tracks once Spotify says they are removed", async () => {

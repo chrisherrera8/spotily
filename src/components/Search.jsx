@@ -24,12 +24,14 @@ const searchQueryHandler = (query, token) =>{
     ];
 }
 
-const startSongPlayback = (song, token, player_id, spotify_player, volume) =>{
+// the whole list goes to Spotify, so the player can skip back and forward through it
+const startSongPlayback = (songs, index, token, player_id, spotify_player, volume) =>{
     fetch(`https://api.spotify.com/v1/me/player/play?device_id=${player_id}`,
     {
         method: "PUT",
         body: JSON.stringify({
-            uris: [song.uri]
+            uris: songs.map(song => song.uri),
+            offset: {position: index}
         }),
         headers : {
             "Content-type" : "application/json",
@@ -70,7 +72,8 @@ export default function Search() {
           track: tracksTranformed,
           isPlaying: true
         });
-        startSongPlayback(trackObj, token, player_id, spotify_player, volume);
+        const songs = tracks?.tracks?.items ?? [trackObj];
+        startSongPlayback(songs, Math.max(songs.indexOf(trackObj), 0), token, player_id, spotify_player, volume);
       };
 
     // the id gives the songs new cards, so they flip in

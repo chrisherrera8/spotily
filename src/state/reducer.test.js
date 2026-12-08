@@ -297,3 +297,20 @@ test("a playlist that can't be loaded doesn't undo a later click", () => {
 
     expect(next).toBe(state)
 })
+
+const hello = {id: "hello", name: "Hello"}
+const skyfall = {id: "skyfall", name: "Skyfall"}
+const playingSearchSong = () => {
+    let state = withResults("adele")
+    state = reducer(state, {type: "SET_SEARCH_TRACKS", query: "adele", artist: adele, tracks: {id: "search adele", tracks: {items: [hello, skyfall]}}})
+    return reducer(state, {type: "SELECT_TRACK", track: {track: hello}, isPlaying: true})
+}
+
+test("skipping to the next of the search's songs selects that song", () => {
+    const state = playingSearchSong()
+
+    const next = reducer(state, {type: "PLAYER_STATE_CHANGED", playerState: {paused: false, track_window: {current_track: {...skyfall}}}})
+
+    expect(next.trackSelected.track).toBe(skyfall)
+    expect(next.isPlaying).toBe(true)
+})

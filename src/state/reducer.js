@@ -38,6 +38,12 @@ export const isSameTrack = (a, b) => {
     return ids.includes(b?.id) || ids.includes(b?.linked_from?.id);
 };
 
+// the search's songs on screen are tracks themselves, not wrapped like a playlist's
+const searchSong = (state, track) => {
+    const song = state.search.tracks?.tracks?.items?.find(item => isSameTrack(item, track));
+    return song && {track: song};
+};
+
 export const reducer = (state, action) => {
     switch(action.type){
         case 'SET_USER':
@@ -115,7 +121,9 @@ export const reducer = (state, action) => {
             // keep the same object for the same song, so its lyrics aren't fetched again
             const trackSelected = isSameTrack(state.trackSelected?.track, track)
                 ? state.trackSelected
-                : state.current_playlist?.tracks?.items?.find(item => isSameTrack(item.track, track)) || {track};
+                : state.current_playlist?.tracks?.items?.find(item => isSameTrack(item.track, track))
+                    || searchSong(state, track)
+                    || {track};
             return{
                 ...state,
                 trackSelected,
