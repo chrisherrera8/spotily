@@ -83,3 +83,18 @@
 .single_artist_container.album img{
     border-radius: 6px;
 }
+
+/* one line, cut off with an ellipsis, so a long name doesn't make the card taller */
+.single_artist_container.album p{
+    width: 120px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* on hover the name can slide, to show its end; ArtistsContainer.jsx moves it */
+.single_artist_container.album:hover p{
+    text-overflow: clip;
+}
+.single_artist_container.album:hover p span{
+    display: inline-block;
+}

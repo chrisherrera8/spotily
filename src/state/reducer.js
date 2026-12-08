@@ -21,8 +21,10 @@ export const initialState ={
         artists: [],
         tracks: [],
         selectedArtist: null,
-        albums: [], // the selected artist's albums
+        albums: [], // the albums on screen; the last artist's until the selected artist's arrive
+        albumsArtist: null, // whose albums are on screen
         selectedAlbum: null,
+        tracksArtist: null, // whose popular songs are on screen, instead of the search's songs
     },
     token:null//"BQBVSb1nFNbCcpcsstzWqDj44xfNZNbhqfm5OKDqXTrQ1p8PT4…PGDRzsnC0Gh0oho_YC8Fc9voYwXN6tVnmPLJ22jDQ2f6ppQdV"
 };
@@ -129,23 +131,36 @@ export const reducer = (state, action) => {
                     ...state.search,
                     shownQuery: action.query,
                     artists: action.artists,
-                    tracks: action.tracks,
-                    selectedArtist: null,
-                    albums: [],
+                    // the songs on screen stay until SET_SEARCH_TRACKS, so they turn over after the albums
+                    // the first artist is selected, and the albums on screen stay until theirs arrive
+                    selectedArtist: action.artists[0] ?? null,
+                    ...(action.artists.length === 0 && {albums: [], albumsArtist: null}),
                     selectedAlbum: null
                 }
             }
+        case 'SET_SEARCH_TRACKS': {
+            const {search} = state;
+            // another search may be on screen, another artist or an album may have been clicked,
+            // or the selected artist's popular songs may be on screen already
+            if(action.query !== search.shownQuery || action.artist !== search.selectedArtist || search.selectedAlbum
+                || (action.artist && action.artist === search.tracksArtist)) return state;
+            return{
+                ...state,
+                search: {...search, tracks: action.tracks, tracksArtist: null}
+            }
+        }
         case 'SELECT_SEARCH_ARTIST':
             return{
                 ...state,
-                search: {...state.search, selectedArtist: action.artist, albums: [], selectedAlbum: null}
+                // the old albums stay until the new ones arrive, so they can turn over into them
+                search: {...state.search, selectedArtist: action.artist, selectedAlbum: null}
             }
         case 'SET_ARTIST_ALBUMS':
             // another artist may have been selected in the meantime
             if(action.artist !== state.search.selectedArtist) return state;
             return{
                 ...state,
-                search: {...state.search, albums: action.albums}
+                search: {...state.search, albums: action.albums, albumsArtist: action.artist}
             }
         case 'SET_ARTIST_TRACKS':
             // another artist may have been selected in the meantime,
@@ -153,9 +168,11 @@ export const reducer = (state, action) => {
             if(action.artist !== state.search.selectedArtist || state.search.selectedAlbum) return state;
             return{
                 ...state,
-                search: {...state.search, tracks: action.tracks}
+                search: {...state.search, tracks: action.tracks, tracksArtist: action.artist}
             }
         case 'SELECT_SEARCH_ALBUM':
+            // the albums on screen may still be the last artist's
+            if(state.search.albumsArtist !== state.search.selectedArtist) return state;
             return{
                 ...state,
                 search: {...state.search, selectedAlbum: action.album}

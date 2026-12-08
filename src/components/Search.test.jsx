@@ -17,12 +17,18 @@ const hello = song("hello", "Hello")
 const skyfall = song("skyfall", "Skyfall")
 const album25 = {id: "25", name: "25", images: []}
 const album21 = {id: "21", name: "21", images: []}
+const queen = artist("queen", "Queen")
+const sia = artist("sia", "Sia")
+const bohemian = song("bohemian", "Bohemian Rhapsody", {id: "queen", name: "Queen"})
+const albumOpera = {id: "opera", name: "A Night at the Opera", images: []}
 // an album's tracks come from Spotify without the album
 const whenWeWereYoung = {id: "young", name: "When We Were Young", uri: "spotify:track:young", artists: [{id: "adele", name: "Adele"}]}
 
 const searches = {
     adele: {artists: [adele], tracks: [hello]},
-    queen: {artists: [artist("queen", "Queen")], tracks: [song("bohemian", "Bohemian Rhapsody")]},
+    queen: {artists: [queen], tracks: [bohemian]},
+    // Sia has no albums
+    singers: {artists: [adele, queen, sia], tracks: [hello]},
     // searching for the artist's songs, when Spotify no longer gives top tracks
     'artist:"Adele"': {artists: [], tracks: [skyfall, song("other", "Someone Else's Song", {id: "adele-tribute", name: "Adele Tribute"})]},
 }
@@ -30,6 +36,8 @@ const searches = {
 // each search's answer, as a promise so a test can delay it
 let searchResponses
 let topTracksResponse
+let queenAlbumsResponse
+let queenTopTracksResponse
 let fetchMock
 // paths Spotify refuses, with the status it answers
 let refused
@@ -52,6 +60,10 @@ const respond = (url) => {
         return Promise.resolve({items: [album25], next: "https://api.spotify.com/v1/artists/adele/albums?offset=1"})
     if (pathname === "/v1/artists/adele/albums") return Promise.resolve({items: [album21], next: null})
     if (pathname === "/v1/artists/adele/top-tracks") return topTracksResponse
+    if (pathname === "/v1/artists/queen/albums") return queenAlbumsResponse
+    if (pathname === "/v1/artists/sia/albums") return Promise.resolve({items: [], next: null})
+    if (pathname === "/v1/artists/queen/top-tracks") return queenTopTracksResponse
+    if (pathname === "/v1/artists/sia/top-tracks") return Promise.resolve({tracks: []})
     if (pathname === "/v1/albums/25/tracks") return Promise.resolve({items: [whenWeWereYoung], next: null})
     return Promise.reject(new Error(`unexpected ${url}`))
 }
@@ -68,8 +80,8 @@ const app = () => render(
 )
 
 // the song rows show the artist's name too
-const artistCard = (name) => screen.queryAllByText(name).find(el => el.closest(".single_artist_container"))?.parentElement ?? null
-const albumCard = (name) => screen.queryAllByText(name).find(el => el.closest(".album"))?.parentElement ?? null
+const artistCard = (name) => screen.queryAllByText(name).find(el => el.closest(".single_artist_container"))?.closest(".single_artist_container") ?? null
+const albumCard = (name) => screen.queryAllByText(name).find(el => el.closest(".album"))?.closest(".album") ?? null
 const findAlbumCard = (name) => waitFor(() => {
     const card = albumCard(name)
     if (!card) throw new Error(`no album card for ${name}`)
@@ -101,8 +113,11 @@ beforeEach(() => {
         adele: Promise.resolve(searches.adele),
         queen: Promise.resolve(searches.queen),
         'artist:"Adele"': Promise.resolve(searches['artist:"Adele"']),
+        singers: Promise.resolve(searches.singers),
     }
     topTracksResponse = Promise.resolve({tracks: [skyfall]})
+    queenAlbumsResponse = Promise.resolve({items: [albumOpera], next: null})
+    queenTopTracksResponse = Promise.resolve({tracks: [bohemian]})
     rateLimited = {}
     refused = {}
     resetSpotifyFetch()
@@ -276,6 +291,123 @@ test("shows all of the artist's albums, from every page", async () => {
     expect(albumCard("21")).not.toBeNull()
 })
 
+test("a search selects the first artist and shows their albums, with the search's songs", async () => {
+    app()
+
+    search("singers")
+
+    await screen.findByText("Hello")
+    expect(artistCard("Adele").className).toContain("selected")
+    expect(albumCard("21")).not.toBeNull()
+    expect(albumCard("25")).not.toBeNull()
+    expect(screen.queryByText("Hello")).not.toBeNull()
+    expect(screen.queryByText("Songs")).not.toBeNull()
+})
+
+test("a new search replaces the albums with its first artist's", async () => {
+    app()
+    search("adele")
+    await findAlbumCard("21")
+
+    search("queen")
+
+    await screen.findByText("Bohemian Rhapsody")
+    expect(albumCard("A Night at the Opera")).not.toBeNull()
+    expect(albumCard("25")).toBeNull()
+    expect(albumCard("21")).toBeNull()
+    expect(screen.queryByText("Bohemian Rhapsody")).not.toBeNull()
+    expect(screen.queryByText("Hello")).toBeNull()
+})
+
+test("a new search changes the artists first, and the songs only after its first artist's albums", async () => {
+    queenAlbumsResponse = new Promise(() => {})
+    app()
+    search("adele")
+    await screen.findByText("Hello")
+
+    search("queen")
+
+    await waitFor(() => expect(pathsRequested()).toContain("/v1/artists/queen/albums"))
+    expect(artistCard("Queen")).not.toBeNull()
+    expect(artistCard("Adele")).toBeNull()
+    expect(albumCard("25")).not.toBeNull()
+    expect(screen.queryByText("Hello")).not.toBeNull()
+    expect(screen.queryByText("Bohemian Rhapsody")).toBeNull()
+})
+
+test("clicking the artist the search selected shows their popular songs without asking for the albums again", async () => {
+    app()
+    search("adele")
+    await findAlbumCard("21")
+    const adeleCard = artistCard("Adele")
+
+    fireEvent.click(adeleCard)
+
+    await screen.findByText("Skyfall")
+    expect(screen.queryByText("Popular songs")).not.toBeNull()
+    expect(pathsRequested().filter(path => path === "/v1/artists/adele/albums")).toHaveLength(2)
+})
+
+test("keeps the last artist's albums on screen while the new artist's load", async () => {
+    queenAlbumsResponse = new Promise(() => {})
+    app()
+    search("singers")
+    const adeleCard = await findArtistCard("Adele")
+    fireEvent.click(adeleCard)
+    await findAlbumCard("21")
+
+    fireEvent.click(artistCard("Queen"))
+
+    await waitFor(() => expect(pathsRequested()).toContain("/v1/artists/queen/albums"))
+    expect(albumCard("25")).not.toBeNull()
+    expect(albumCard("21")).not.toBeNull()
+})
+
+test("the new artist's albums replace the last artist's", async () => {
+    app()
+    search("singers")
+    const adeleCard = await findArtistCard("Adele")
+    fireEvent.click(adeleCard)
+    await findAlbumCard("21")
+
+    fireEvent.click(artistCard("Queen"))
+
+    await findAlbumCard("A Night at the Opera")
+    expect(albumCard("A Night at the Opera")).not.toBeNull()
+    expect(albumCard("25")).toBeNull()
+    expect(albumCard("21")).toBeNull()
+})
+
+test("waits for the new artist's albums before changing the songs, so the albums turn over first", async () => {
+    queenAlbumsResponse = new Promise(() => {})
+    app()
+    search("singers")
+    const adeleCard = await findArtistCard("Adele")
+    fireEvent.click(adeleCard)
+    await screen.findByText("Skyfall")
+
+    fireEvent.click(artistCard("Queen"))
+
+    await waitFor(() => expect(pathsRequested()).toContain("/v1/artists/queen/top-tracks"))
+    await act(() => queenTopTracksResponse)
+    expect(screen.queryByText("Skyfall")).not.toBeNull()
+    expect(screen.queryByText("Bohemian Rhapsody")).toBeNull()
+})
+
+test("takes the albums away when the new artist has none", async () => {
+    app()
+    search("singers")
+    const adeleCard = await findArtistCard("Adele")
+    fireEvent.click(adeleCard)
+    await findAlbumCard("21")
+
+    fireEvent.click(artistCard("Sia"))
+
+    await waitFor(() => expect(albumCard("21")).toBeNull())
+    expect(albumCard("25")).toBeNull()
+    expect(screen.queryByText("Albums")).toBeNull()
+})
+
 test("shows the artist's 10 most popular songs instead of the search's", async () => {
     const popular = Array.from({length: 11}, (_, i) => song(`top${i + 1}`, `Top song ${i + 1}`))
     topTracksResponse = Promise.resolve({tracks: popular})
@@ -374,7 +506,8 @@ test("keeps the page on screen when Spotify keeps refusing", async () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
     app()
     search("adele")
-    const adeleCard = await findArtistCard("Adele")
+    await screen.findByText("Hello")
+    const adeleCard = artistCard("Adele")
 
     fireEvent.click(adeleCard)
 
