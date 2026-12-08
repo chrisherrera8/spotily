@@ -6,7 +6,8 @@ import MainScreen from "./layout/MainScreen";
 import Sidebar from './layout/Sidebar';
 import TopBar from './layout/TopBar';
 import Search from './components/Search'
-import {BrowserRouter as Router, Route} from 'react-router-dom'; 
+import LeavingPage from './components/LeavingPage'
+import {BrowserRouter as Router} from 'react-router-dom';
 import {useDataLayerValue} from "./state/DataLayer"
 import { getTokenFromSpotify } from "./utils/spotify";
 import { spotifyFetch } from "./utils/spotifyFetch";
@@ -48,6 +49,7 @@ const loadHome = (token, dispatch) => Promise.allSettled([
     const playlist = await getSinglePlaylist(token, playlists?.items[0]);
     dispatch({type: "SET_CURRENT_PLAYLIST", playlist});
     const artists = await fetchPlaylistArtists(playlist, token);
+    dispatch({type: "SET_PLAYLIST_ARTISTS", playlist, artists});
     await preloadImages(homeImages(playlists, playlist, artists), IMAGES_MAX_WAIT);
   }),
 ]).then(results => results
@@ -142,11 +144,13 @@ function App() {
               <Sidebar/>
 
               <div className="main_content">
-                <Route exact path = "/" render={(props)=>(
-                  <PlayerBody/>)}/>  
-                <Route path ="/search">
+                {/* each page waits for the other to move out before coming in */}
+                <LeavingPage exact path="/" toLeft>
+                  <PlayerBody/>
+                </LeavingPage>
+                <LeavingPage path="/search">
                   <Search/>
-                </Route>
+                </LeavingPage>
 
                 <PlayerCard/>
               </div>

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { fetchPlaylistArtists, loadedPlaylistArtists, resetPlaylistArtists } from './playlistArtists'
+import { fetchPlaylistArtists, resetPlaylistArtists } from './playlistArtists'
 import { resetSpotifyFetch } from './spotifyFetch'
 
 const href = (id) => `https://api.spotify.com/v1/artists/${id}`
@@ -47,7 +47,6 @@ test("a playlist's artists are kept, so they are there right away the next time"
     const again = await fetchPlaylistArtists(playlist, "token")
 
     expect(again).toBe(first)
-    expect(loadedPlaylistArtists(playlist)).toBe(first)
     expect(fetchMock).toHaveBeenCalledTimes(2)
 })
 

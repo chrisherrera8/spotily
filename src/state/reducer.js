@@ -4,7 +4,9 @@ export const initialState ={
     playing:false,
     item:null,
     discover_weekly: null,
-    current_playlist: null,
+    current_playlist: null, // the playlist whose songs are on screen
+    selected_playlist: null, // the playlist clicked last; its record shows while its songs load
+    playlist_artists: [], // the artists on screen, which turn over before the songs
     tracks : null, // list of the tracks inside the current play list to display on main screen along with a property to check if 
                     //it is selected
     trackSelected : null,
@@ -53,7 +55,8 @@ export const reducer = (state, action) => {
             return {
                 ...state,
                 playlists: action.playlists,
-                current_playlist : action.playlists?.items[0]                
+                current_playlist : action.playlists?.items[0],
+                selected_playlist : action.playlists?.items[0]
             }
         case 'SET_DISCOVER_WEEKLY':
             return {
@@ -62,10 +65,32 @@ export const reducer = (state, action) => {
                 current_playlist: action.discover_weekly,
                 tracks: action.discover_weekly.tracks.items
             }
+        case 'SELECT_PLAYLIST':
+            return{
+                ...state,
+                selected_playlist: action.playlist
+            }
+        case 'SET_PLAYLIST_ARTISTS':
+            // another playlist may have been clicked in the meantime
+            if(action.playlist.id !== state.selected_playlist?.id) return state;
+            return{
+                ...state,
+                playlist_artists: action.artists
+            }
+        case 'PLAYLIST_FAILED':
+            // back to the playlist whose songs are on screen, unless another one was clicked
+            if(action.playlist.id !== state.selected_playlist?.id) return state;
+            return{
+                ...state,
+                selected_playlist: state.current_playlist
+            }
         case 'SET_CURRENT_PLAYLIST':
+            // another playlist may have been clicked in the meantime
+            if(action.playlist.id !== state.selected_playlist?.id) return state;
             return{
                 ...state,
                 current_playlist: action.playlist,
+                selected_playlist: action.playlist,
                 tracks : action.playlist.tracks.items?.map(item => 
                    ({
                         track:item.track,

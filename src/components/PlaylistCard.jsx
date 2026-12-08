@@ -2,11 +2,12 @@ import React from 'react'
 import './PlaylistCard.css'
 import {slideName, stopName} from '../utils/slideName'
 
-export default function PlaylistCard({playlist}) {
+// spinning, while the playlist's songs load
+export default function PlaylistCard({playlist, spinning = false}) {
     const image = playlist?.images?.[0]?.url;
 
     return (
-        <div className="playlist_card" title={playlist?.name}
+        <div className={spinning ? "playlist_card playlist_card_spinning" : "playlist_card"} title={playlist?.name}
             onMouseEnter={event => slideName(event.currentTarget, event.currentTarget.querySelector(".playlist_card_name"))}
             onMouseLeave={event => stopName(event.currentTarget)}>
             <div className="vinyl_slot">

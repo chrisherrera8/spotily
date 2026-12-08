@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import "./Body.css";
 import SongsBody from './SongsBody'
 import PlaylistCard from './PlaylistCard'
@@ -6,17 +6,15 @@ import ArtistsContainer from "./ArtistsContainer";
 import { useDataLayerValue } from "../state/DataLayer";
 import PlayCircleFilledIcon from "@material-ui/icons/PlayCircleFilled";
 
-import { fetchPlaylistArtists, loadedPlaylistArtists } from "../utils/playlistArtists";
 
 export default function PlayerBody() {
   const [
-    { current_playlist, token, player_id, spotify_player, artist_filter, volume },
+    { current_playlist, selected_playlist, playlist_artists: artistsFromPlaylist, token, player_id, spotify_player, artist_filter, volume },
     dispatch,
   ] = useDataLayerValue();
-  // already there when the app has loaded them, or when coming back to the page
-  const [artistsFromPlaylist, setArtistsFromPlaylist] = useState(
-    () => loadedPlaylistArtists(current_playlist) ?? []
-  );
+  // the clicked playlist shows right away, and its record spins until its songs are on screen
+  const shownPlaylist = selected_playlist ?? current_playlist;
+  const loading = shownPlaylist?.id !== current_playlist?.id;
   const handleArtistSelected = (artist)=>{
     if(artist?.name===artist_filter)
         dispatch({
@@ -61,26 +59,13 @@ export default function PlayerBody() {
       .catch((e) => console.log("error" + e));
   };
 
-  useEffect(() => {
-    // the playlist from the list of playlists has no songs yet
-    if (!current_playlist?.tracks?.items) return;
-    let outdated = false;
-    fetchPlaylistArtists(current_playlist, token).then((artists) => {
-      // another playlist may have been selected in the meantime
-      if (!outdated) setArtistsFromPlaylist(artists);
-    });
-    return () => {
-      outdated = true;
-    };
-  }, [current_playlist, token]);
-
   return (
     <div className="body">
       <div className="body_info">
-        <PlaylistCard playlist={current_playlist} />
+        <PlaylistCard playlist={shownPlaylist} spinning={loading} />
         <div className="body__infoText">
           <strong>PLAYLIST</strong>
-          <h2>{current_playlist?.name}</h2>
+          <h2>{shownPlaylist?.name}</h2>
           <div className="body_icons">
           <PlayCircleFilledIcon
             className="body_sh"
