@@ -7,13 +7,14 @@ import SkipPreviousIcon from "@material-ui/icons/SkipPrevious";
 import PlayCircleFilledIcon from "@material-ui/icons/PlayCircleFilled";
 import PauseCircleFilledIcon from '@material-ui/icons/PauseCircleFilled';
 import ExpandMoreIcon from "@material-ui/icons/ExpandMore";
-import VolumeDownIcon from "@material-ui/icons/VolumeDown"
-import {IconButton, Slider} from "@material-ui/core"
+import {IconButton} from "@material-ui/core"
 import { useDataLayerValue } from '../state/DataLayer';
 import Lyrics from '../components/Lyrics';
+import SongProgress from './SongProgress';
+import VolumeControl from './VolumeControl';
 
 export default function PlayerCard() {
-    const [{spotify_player, trackSelected, isPlaying, volume}, dispatch] = useDataLayerValue();
+    const [{spotify_player, trackSelected, isPlaying}, dispatch] = useDataLayerValue();
     const [isExpanded, setExpanded] = useState(false);
     const pausePlayBack = () => {
         spotify_player.pause();
@@ -28,15 +29,6 @@ export default function PlayerCard() {
             isPlaying: true
         })
         spotify_player.resume()
-    }
-    const setVolume=(val)=>{
-        if(val>0){
-        spotify_player.setVolume(val/100)
-        dispatch({
-            type: "SET_VOLUME",
-            volume: val/100
-            })
-        }
     }
 
     if (!trackSelected) return null;
@@ -71,11 +63,9 @@ export default function PlayerCard() {
                 <IconButton size="small" color="inherit" aria-label="Next" onClick={()=>spotify_player.nextTrack()}>
                     <SkipIcon/>
                 </IconButton>
+                <VolumeControl/>
             </div>
-            <div className="player_extras">
-                <VolumeDownIcon fontSize="small"/>
-                <Slider aria-label="Volume" value={volume*100} onChange={(e, val)=>setVolume(val)}/>
-            </div>
+            <SongProgress key={trackSelected.track.id}/>
             <Lyrics isExpanded={isExpanded}/>
         </div>
     )

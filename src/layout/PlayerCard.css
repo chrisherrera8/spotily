@@ -28,6 +28,8 @@
     backdrop-filter: blur(12px);
     color: white;
     transition: height .4s ease-out;
+    /* the volume triangle is sized from the card's width */
+    container-type: inline-size;
     animation: player_card_enter .4s ease-out;
 }
 
@@ -97,7 +99,9 @@
     background-color: black;
 }
 
+/* the volume hangs off the right, so the play button stays in the middle */
 .player_controls{
+    position: relative;
     display: flex;
     align-items: center;
     gap: 16px;
@@ -107,15 +111,111 @@
     font-size: 36px;
 }
 
-.player_extras{
+.song_progress{
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     width: 100%;
+    font-size: 11px;
+    color: rgb(212, 212, 212);
+    font-variant-numeric: tabular-nums;
 }
 
-.player_extras .MuiSlider-root{
-    color: inherit;
+.song_progress .MuiSlider-root{
+    color: white;
+    padding: 10px 0;
+}
+
+.song_progress .MuiSlider-rail{
+    opacity: 0.3;
+}
+
+/* the knob only shows while the bar is pointed at or used */
+.song_progress .MuiSlider-thumb{
+    transform: scale(0);
+    transition: transform .15s ease-out;
+}
+
+.song_progress:hover .MuiSlider-thumb,
+.song_progress .MuiSlider-thumb.Mui-focusVisible,
+.song_progress .MuiSlider-thumb.MuiSlider-active{
+    transform: scale(1);
+}
+
+.song_progress:hover .MuiSlider-track{
+    color: var(--color-secondary);
+}
+
+.volume_control{
+    position: absolute;
+    left: calc(100% + 16px);
+    display: flex;
+    align-items: center;
+}
+
+.player_card .volume_button{
+    color: rgb(212, 212, 212);
+}
+
+/* right of the button, just the bar and its knob, with a see-through gap the pointer can cross without closing it */
+.volume_popup{
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    z-index: 2;
+    display: flex;
+    padding: 8px 10px;
+    margin-left: 4px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-6px, -50%);
+    transition: opacity .15s ease-out, transform .15s ease-out;
+}
+
+.volume_popup::after{
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 100%;
+    width: 8px;
+}
+
+/* on hover, while dragging, or when reached with the keyboard;
+   not just because a click left it focused, so it goes away once the pointer leaves */
+.volume_control:hover .volume_popup,
+.volume_control:has(.Mui-focusVisible) .volume_popup,
+.volume_control_open .volume_popup{
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+}
+
+/* the controls are centered, and the slider starts about 123px right of the middle:
+   it gets what is left before the card's edge */
+.player_card .volume_slider{
+    width: clamp(24px, calc(50cqw - 140px), 96px);
+    color: white;
+    padding: 10px 0;
+}
+
+/* one bar, thin on the left for silent and thick on the right for loud,
+   filled up to the volume; the knob sits on its middle */
+.volume_slider .MuiSlider-rail{
+    height: 8px;
+    margin-top: -3px;
+    opacity: 1;
+    border-radius: 0 2px 2px 0;
+    clip-path: polygon(0 40%, 100% 0, 100% 100%, 0 60%);
+    background: linear-gradient(to right, currentColor var(--volume), rgba(255, 255, 255, 0.3) var(--volume));
+}
+
+.volume_slider .MuiSlider-track{
+    display: none;
+}
+
+.volume_control:hover .volume_slider{
+    color: var(--color-secondary);
 }
 
 /* full width and shorter; the page padding and the expanded height follow the variables */
