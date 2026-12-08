@@ -9,6 +9,7 @@ import Search from './components/Search'
 import {BrowserRouter as Router, Route} from 'react-router-dom'; 
 import {useDataLayerValue} from "./state/DataLayer"
 import { getTokenFromSpotify } from "./utils/spotify";
+import { spotifyFetch } from "./utils/spotifyFetch";
 import SpotifyWebApi from "spotify-web-api-js"
 import PlayerBody from "./components/PlayerBody";
 
@@ -17,20 +18,10 @@ const spotify = new SpotifyWebApi();
 const getUserPlaylistsHandler = (token)=>{
   const url = new URL("https://api.spotify.com/v1/me/playlists");
   url.searchParams.append("limit", 50);
-  return fetch(url, {
-  headers: {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${token}`,
-  }}).then(res => res.json())
+  return spotifyFetch(url, token)
 }
-const getSinglePlaylist = (token, playlist)=>{
-  const url = new URL(`https://api.spotify.com/v1/playlists/${playlist?.id}`);
-  return fetch(url, {
-  headers: {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${token}`,
-  }}).then(res => res.json())
-}
+const getSinglePlaylist = (token, playlist)=>
+  spotifyFetch(`https://api.spotify.com/v1/playlists/${playlist?.id}`, token)
 
 function App() {
   const [{token}, dispatch] = useDataLayerValue();
@@ -109,11 +100,11 @@ function App() {
           type:"SET_PLAYLISTS",
           playlists: playlists,
         });
-        getSinglePlaylist(_token, playlists?.items[0]).then(data=>dispatch({
+        return getSinglePlaylist(_token, playlists?.items[0]).then(data=>dispatch({
           type:"SET_CURRENT_PLAYLIST",
           playlist: data
         }))
-      })
+      }).catch(console.error)
 
     }
     }).catch(console.error).finally(() => setCheckingLogin(false));

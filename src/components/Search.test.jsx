@@ -6,13 +6,16 @@ import { MemoryRouter, Route, Link } from 'react-router-dom'
 import Search from './Search'
 import { DataLayer } from '../state/DataLayer'
 import { initialState, reducer } from '../state/reducer'
+import { resetSpotifyFetch } from '../utils/spotifyFetch'
 
 const song = (id, name) => ({id, name, uri: `spotify:track:${id}`, artists: [{name: "Adele"}], album: {images: []}})
 const artist = (id, name) => ({id, name, images: []})
 
 const adele = artist("adele", "Adele")
 const hello = song("hello", "Hello")
-const skyfall = song("skyfall", "Skyfall")
+// an album's tracks come from Spotify without the album
+const skyfall = {id: "skyfall", name: "Skyfall", uri: "spotify:track:skyfall", artists: [{name: "Adele"}]}
+const album25 = {id: "25", name: "25", images: []}
 
 const searches = {
     adele: {artists: [adele], tracks: [hello]},
@@ -22,6 +25,10 @@ const searches = {
 // each search's answer, as a promise so a test can delay it
 let searchResponses
 let fetchMock
+// how many more times each path answers 429 Too Many Requests
+let rateLimited
+
+const pathsRequested = () => fetchMock.mock.calls.map(([url]) => new URL(url).pathname)
 
 const searchesSent = () => fetchMock.mock.calls.filter(([url]) => url.includes("/v1/search")).length
 
@@ -32,9 +39,8 @@ const respond = (url) => {
         return searchResponses[query].then(({artists, tracks}) =>
             searchParams.get("type") === "artist" ? {artists: {items: artists}} : {tracks: {items: tracks}})
     }
-    if (pathname === "/v1/artists/adele/albums") return Promise.resolve({items: [{id: "25"}]})
-    if (pathname === "/v1/albums/25/tracks") return Promise.resolve({items: [{id: "skyfall"}]})
-    if (pathname === "/v1/tracks/skyfall") return Promise.resolve(skyfall)
+    if (pathname === "/v1/artists/adele/albums") return Promise.resolve({items: [album25]})
+    if (pathname === "/v1/albums/25/tracks") return Promise.resolve({items: [skyfall]})
     return Promise.reject(new Error(`unexpected ${url}`))
 }
 
@@ -77,10 +83,21 @@ beforeEach(() => {
         adele: Promise.resolve(searches.adele),
         queen: Promise.resolve(searches.queen),
     }
-    // the search URL is reused, so read it when fetch is called
+    rateLimited = {}
+    resetSpotifyFetch()
     fetchMock = vi.fn(url => {
-        const answer = respond(String(url))
-        return Promise.resolve({json: () => answer})
+        const {pathname} = new URL(url)
+        if (rateLimited[pathname] > 0) {
+            rateLimited[pathname]--
+            return Promise.resolve({
+                ok: false,
+                status: 429,
+                headers: new Headers({"Retry-After": "0"}),
+                json: () => Promise.resolve({error: {status: 429, message: "API rate limit exceeded"}}),
+            })
+        }
+        const answer = respond(url)
+        return Promise.resolve({ok: true, status: 200, headers: new Headers(), json: () => answer})
     })
     vi.stubGlobal("fetch", (url, options) => fetchMock(String(url), options))
     vi.stubGlobal("ResizeObserver", class {
@@ -208,4 +225,45 @@ test("ignores results of an older search that arrive late", async () => {
 
     await waitFor(() => expect(screen.queryByText("Hello")).toBeNull())
     expect(screen.queryByText("Bohemian Rhapsody")).not.toBeNull()
+})
+
+test("shows an artist's songs after Spotify asks to slow down", async () => {
+    rateLimited["/v1/albums/25/tracks"] = 1
+    app()
+    search("adele")
+    const adeleCard = await findArtistCard("Adele")
+
+    fireEvent.click(adeleCard)
+
+    await screen.findByText("Skyfall")
+    expect(screen.queryByText("Skyfall")).not.toBeNull()
+    expect(screen.queryByText("Hello")).toBeNull()
+})
+
+test("keeps the page on screen when Spotify keeps refusing", async () => {
+    rateLimited["/v1/albums/25/tracks"] = Infinity
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
+    app()
+    search("adele")
+    const adeleCard = await findArtistCard("Adele")
+
+    fireEvent.click(adeleCard)
+
+    await waitFor(() => expect(consoleError).toHaveBeenCalled())
+    expect(screen.queryByText("Hello")).not.toBeNull()
+    expect(artistCard("Adele").className).toContain("selected")
+    expect(screen.queryByText("Skyfall")).toBeNull()
+})
+
+test("asks for each album's tracks once, not for every song", async () => {
+    app()
+    search("adele")
+    const adeleCard = await findArtistCard("Adele")
+
+    fireEvent.click(adeleCard)
+
+    await screen.findByText("Skyfall")
+    expect(screen.queryByText("Skyfall")).not.toBeNull()
+    expect(pathsRequested().filter(path => !path.startsWith("/v1/search")))
+        .toEqual(["/v1/artists/adele/albums", "/v1/albums/25/tracks"])
 })

@@ -3,30 +3,22 @@ import { useDataLayerValue } from '../state/DataLayer'
 import Header from '../layout/Header'
 import ArtistsContainer from "./ArtistsContainer";
 import SongsBody from './SongsBody'
+import { spotifyFetch } from '../utils/spotifyFetch'
 
 import './Search.css'
 
-const searchUrl = new URL("https://api.spotify.com/v1/search")
 const searchQueryHandler = (query, token) =>{
-    const results = []
-    searchUrl.searchParams.set('q', query);
-    searchUrl.searchParams.set('type', 'artist');
-    searchUrl.searchParams.set('limit', 5);
-    results.push(fetch(searchUrl, {
-        headers: {
-            "Content-type" : "application/json",
-            Authorization: `Bearer ${token}`
-        }
-    }).then(res => res.json()));
-    searchUrl.searchParams.set('type', 'track')
-    searchUrl.searchParams.set('limit', 10)
-    results.push(fetch(searchUrl, {
-        headers: {
-            "Content-type" : "application/json",
-            Authorization: `Bearer ${token}`
-        }
-    }).then(res => res.json()));
-    return results;
+    const searchUrl = (type, limit) => {
+        const url = new URL("https://api.spotify.com/v1/search")
+        url.searchParams.set('q', query);
+        url.searchParams.set('type', type);
+        url.searchParams.set('limit', limit);
+        return url
+    }
+    return [
+        spotifyFetch(searchUrl('artist', 5), token),
+        spotifyFetch(searchUrl('track', 10), token),
+    ];
 }
 
 const startSongPlayback = (song, token, player_id, spotify_player, volume) =>{
@@ -70,48 +62,23 @@ export default function Search() {
         dispatch({type: "SELECT_SEARCH_ARTIST", artist})
         const url = new URL(`https://api.spotify.com/v1/artists/${artist?.id}/albums`)
         url.searchParams.append("limit", 5);
-        fetch(url,{
-            headers: {
-                "Content-type": "application/json",
-                Authorization : `Bearer ${token}`
-            },
-        }).then(res => res.json()).then(data => {
-            const albumTracksPromises = data?.items?.map(album=>getAlbumsTracks(album))
-            return Promise.all(albumTracksPromises).then(albumsTracks => {
-                const tracksTranformed  = {
-                    tracks : {
-                        items : albumsTracks.flat()
-                    }
+        spotifyFetch(url, token).then(albums =>
+            Promise.all(albums.items.map(getAlbumTracks))
+        ).then(albumsTracks => {
+            const tracksTranformed  = {
+                tracks : {
+                    items : albumsTracks.flat()
                 }
-                dispatch({type: "SET_ARTIST_TRACKS", artist, tracks: tracksTranformed})
-            })
+            }
+            dispatch({type: "SET_ARTIST_TRACKS", artist, tracks: tracksTranformed})
         }).catch(console.error)
     }
 
-    const getAlbumsTracks=(album)=>{
-            return fetch(`https://api.spotify.com/v1/albums/${album?.id}/tracks`,{
-                headers: {
-                    "Content-type": "application/json",
-                    Authorization : `Bearer ${token}`
-                },
-            } ).then(res => res.json()).then(data => {
-                const results = data.items.map(track =>  getTrackInfo(track.id)) 
-                return Promise.all(results).then(allTracks => allTracks)              
-            })
-        
-    }
-
-    const getTrackInfo = (track_id) => {
-        return fetch(`https://api.spotify.com/v1/tracks/${track_id}`,{
-            headers: {
-                "Content-type": "application/json",
-                Authorization : `Bearer ${token}`
-            },
-        } ).then(res => res.json()).then(track => {
-            return track
-        })
-
-    }
+    // an album's tracks come without the album, which has the cover; we already have it,
+    // so add it here instead of asking Spotify for every track (that many requests gets a 429)
+    const getAlbumTracks = (album) =>
+        spotifyFetch(`https://api.spotify.com/v1/albums/${album.id}/tracks`, token)
+            .then(data => data.items.map(track => ({...track, album})))
 
     // searching from here, not from an effect, so coming back to the page doesn't search again
     const handleSearch = (text) => {
