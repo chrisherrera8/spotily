@@ -13,6 +13,8 @@
     background-color: rgba(255, 255, 255, 0.06);
     border-radius: 10px;
     transition: opacity .4s, margin-right .4s, visibility .4s;
+    /* coming back from search, waits for the search page to nearly move out */
+    transition-delay: .3s;
 }
 
 /* fades out in place, while the open page takes over its space */
@@ -20,6 +22,7 @@
     opacity: 0;
     visibility: hidden;
     margin-right: calc(-1 * (var(--sidebar-width) + 20px));
+    transition-delay: 0s;
 }
 
 /* when the app opens, slides in beside the page like it does coming back from search

@@ -143,11 +143,12 @@ function App() {
               <Sidebar/>
 
               <div className="main_content">
-                <Route exact path = "/" render={(props)=>(
-                  <PlayerBody/>)}/>  
+                {/* before the home page, which waits for it to move out */}
                 <LeavingPage path="/search">
                   <Search/>
                 </LeavingPage>
+                <Route exact path = "/" render={(props)=>(
+                  <PlayerBody/>)}/>  
 
                 <PlayerCard/>
               </div>

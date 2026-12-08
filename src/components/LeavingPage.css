@@ -5,15 +5,17 @@
     flex-direction: column;
 }
 
-/* on top of the page coming in, which takes its place */
+/* out of the way of the page coming in, which takes its place */
 .page_leaving{
     position: absolute;
     inset: 0;
     pointer-events: none;
-    animation: page_leave .4s ease-in forwards;
+    /* moves out in the first .35s, then stays hidden while the next page comes in,
+       which waits for it with `.page_leaving ~ ...` */
+    animation: page_leave .7s ease-in forwards;
 }
 @keyframes page_leave{
-    to {
+    50%, 100% {
         opacity: 0;
         transform: translateX(40%);
     }
