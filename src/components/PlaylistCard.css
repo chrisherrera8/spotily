@@ -67,3 +67,15 @@
         animation: none;
     }
 }
+
+/* one line of name, so the playlist strip stays short */
+@media (max-width: 700px){
+    .playlist_card{
+        padding: 6px;
+    }
+    .playlist_card_name{
+        -webkit-line-clamp: 1;
+        margin-top: 4px;
+        font-size: 12px;
+    }
+}

@@ -50,9 +50,36 @@
     cursor: pointer;
     transition: transform linear .1s;
 }
-.sidebar_single_playlist:hover{
-    transform: scale(1.1);
+@media (hover: hover){
+    .sidebar_single_playlist:hover{
+        transform: scale(1.1);
+    }
 }
 .sidebar_single_playlist_selected .playlist_card{
     outline: 2px solid var(--color-secondary);
+}
+
+/* a strip of records you swipe sideways, above the page */
+@media (max-width: 700px){
+    .sidebar{
+        width: auto;
+        padding: 8px 0;
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+    .sidebar_title,
+    .sidebar hr{
+        display: none;
+    }
+    .sidebar_playlists{
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: 84px;
+        gap: 10px;
+        padding: 4px 12px;
+    }
+    /* sliding out with margin-right doesn't work in a column */
+    .sidebar_hidden{
+        display: none;
+    }
 }
