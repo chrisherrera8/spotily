@@ -5,13 +5,13 @@ import "./Body.css";
 import { useDataLayerValue } from '../state/DataLayer';
 
 
-export default function SongsBody({data, selectTrack, artistFilter = "", children}) {
+export default function SongsBody({data, selectTrack, artistFilter = "", flipIn, children}) {
     const [{trackSelected, isPlaying}] = useDataLayerValue()
     console.log(data)
     return (
         <div>
             { data?.tracks && children}
-        <CardFlip className="body_songs" flipKey={`${data?.id} ${artistFilter}`}>
+        <CardFlip className="body_songs" flipKey={`${data?.id} ${artistFilter}`} flipIn={flipIn}>
             
         {data?.tracks?.items?.map((item) => {
             if (artistFilter.length > 0 && !item?.track?.artists[0]?.name?.includes(artistFilter)) return null;

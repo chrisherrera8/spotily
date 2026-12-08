@@ -6,7 +6,7 @@ import CardFlip from "./CardFlip"
 import "./ArtistsContainer.css"
 
 // also shows albums: square covers instead of round pictures
-export default function ArtistsContainer({artists, handleArtistSelection, isSelected, flipKey, isAlbum = false, children}) {
+export default function ArtistsContainer({artists, handleArtistSelection, isSelected, flipKey, flipIn, isAlbum = false, children}) {
     const listRef = useRef(null);
     const [canScrollLeft, setCanScrollLeft] = useState(false);
     const [canScrollRight, setCanScrollRight] = useState(false);
@@ -43,7 +43,7 @@ export default function ArtistsContainer({artists, handleArtistSelection, isSele
                 <ChevronLeftIcon/>
             </IconButton>
         }
-        <CardFlip className="artists_container" flipKey={flipKey} listRef={listRef} onScroll={updateArrows}>
+        <CardFlip className="artists_container" flipKey={flipKey} flipIn={flipIn} listRef={listRef} onScroll={updateArrows}>
             {artists && artists.map(artist => {
             return (<div key={artist.id} 
                 className={`single_artist_container ${isAlbum ? "album" : ""} ${isSelected(artist) ? "selected" : ""}`}

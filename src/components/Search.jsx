@@ -41,6 +41,9 @@ const startSongPlayback = (song, token, player_id, spotify_player, volume) =>{
 }
 
 
+// waits for the search box to move up
+const RESULTS_DELAY = 400
+
 export default function Search() {
 
 
@@ -98,12 +101,13 @@ export default function Search() {
         <div className="search">
             <Header onSearch={handleSearch} centered={!query} defaultValue={query}/>
 
-            {/* the key makes the results of every new search fade in */}
+            {/* the key makes the results of every new search turn into place */}
             {shownQuery && <div className="search_results" key={shownQuery}>
                 <ArtistsContainer
                     artists={artists}
                     handleArtistSelection={handleArtistSelected}
                     isSelected={artist => artist === selectedArtist}
+                    flipIn={RESULTS_DELAY}
                 >
                     <h1>Artists</h1>
                 </ArtistsContainer>
@@ -113,12 +117,14 @@ export default function Search() {
                     handleArtistSelection={handleAlbumSelected}
                     isSelected={album => album === selectedAlbum}
                     flipKey={selectedArtist?.id}
+                    // a new artist's albums come in a new list
+                    flipIn={0}
                     isAlbum
                 >
                     <h1>Albums</h1>
                 </ArtistsContainer>
 
-                <SongsBody data = {tracks} selectTrack = {selectTrack}>
+                <SongsBody data = {tracks} selectTrack = {selectTrack} flipIn={RESULTS_DELAY}>
                     <h1>{selectedAlbum?.name ?? (selectedArtist ? "Popular songs" : "Songs")}</h1>
                 </SongsBody>
             </div>}

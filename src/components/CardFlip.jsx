@@ -2,6 +2,15 @@ import React from 'react'
 
 const HALF_TURN = 200
 const FACING = "perspective(700px) rotateY(0deg)"
+const EDGE_ON = "perspective(700px) rotateY(-90deg)"
+const delay = i => Math.min(i, 20) * 30
+const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+// the cards wait edge-on, where they can't be seen, then turn to face the front one after the other
+const turnIn = (cards, wait) => cards.map((card, i) => card.animate(
+    [{transform: EDGE_ON}, {transform: FACING}],
+    {duration: HALF_TURN, delay: delay(i) + wait, easing: "ease-out", fill: "backwards"}
+))
 
 // Animating cards nobody can see makes long playlists lag
 const getVisibleCards = (list) => {
@@ -13,15 +22,22 @@ const getVisibleCards = (list) => {
 }
 
 // Turns its cards over like tiles when flipKey changes.
+// With flipIn, the first cards also turn into place, after waiting flipIn milliseconds.
 // A class, because only getSnapshotBeforeUpdate can see the old cards before React changes them.
 export default class CardFlip extends React.Component {
     list = this.props.listRef || React.createRef()
     animations = []
     oldCards = null
 
+    componentDidMount() {
+        const {flipIn} = this.props
+        if (flipIn === undefined || prefersReducedMotion()) return
+        this.animations = turnIn(getVisibleCards(this.list.current), flipIn)
+    }
+
     getSnapshotBeforeUpdate(prevProps) {
         if (prevProps.flipKey === this.props.flipKey) return null
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return null
+        if (prefersReducedMotion()) return null
 
         this.oldCards?.remove()
         const {scrollLeft} = this.list.current
@@ -51,14 +67,8 @@ export default class CardFlip extends React.Component {
         this.oldCards = oldCards
         // the new cards start at the beginning of the list
         this.list.current.scrollLeft = 0
-        const newCards = getVisibleCards(this.list.current)
-        const delay = i => Math.min(i, 20) * 30
-
-        // the new cards wait edge-on, where they can't be seen, until the old ones have turned away
-        this.animations = newCards.map((card, i) => card.animate(
-            [{transform: "perspective(700px) rotateY(-90deg)"}, {transform: FACING}],
-            {duration: HALF_TURN, delay: delay(i) + HALF_TURN, easing: "ease-out", fill: "backwards"}
-        ))
+        // the new cards wait until the old ones have turned away
+        this.animations = turnIn(getVisibleCards(this.list.current), HALF_TURN)
 
         this.list.current.prepend(oldCards)
         const turns = Array.from(oldCards.children, (card, i) => card.animate(
