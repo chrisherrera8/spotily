@@ -117,3 +117,17 @@
 .player_extras .MuiSlider-root{
     color: inherit;
 }
+
+/* full width and shorter; the page padding and the expanded height follow the variables */
+@media (max-width: 700px){
+    .main_content{
+        --card-height: 156px;
+        --record-size: 72px;
+        --record-overlap: 36px;
+    }
+    .player_card{
+        width: 100%;
+        min-width: 0;
+        padding: 0 12px 6px;
+    }
+}
