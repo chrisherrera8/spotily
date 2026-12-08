@@ -12,6 +12,9 @@ import { getTokenFromSpotify } from "./utils/spotify";
 import { spotifyFetch } from "./utils/spotifyFetch";
 import SpotifyWebApi from "spotify-web-api-js"
 import PlayerBody from "./components/PlayerBody";
+import LoadingScreen from "./components/LoadingScreen";
+import { fetchPlaylistArtists } from "./utils/playlistArtists";
+import { preloadImages } from "./utils/preloadImages";
 
 const spotify = new SpotifyWebApi();
 
@@ -23,11 +26,43 @@ const getUserPlaylistsHandler = (token)=>{
 const getSinglePlaylist = (token, playlist)=>
   spotifyFetch(`https://api.spotify.com/v1/playlists/${playlist?.id}`, token)
 
+// the most the loading screen waits for pictures; the page opens without the slow ones
+const IMAGES_MAX_WAIT = 3000
+// about as many songs as the page shows at first
+const SONGS_PRELOADED = 20
+
+// the pictures the home page shows first: the playlists' covers, and the first playlist's artists and first songs
+const homeImages = (playlists, playlist, artists) => [
+  ...(playlists?.items ?? []).map(item => item?.images?.[0]?.url),
+  // the sizes the page uses
+  ...artists.map(artist => artist?.images?.[2]?.url),
+  ...(playlist?.tracks?.items ?? []).slice(0, SONGS_PRELOADED)
+    .map(item => item.track?.album?.images?.at(-1)?.url),
+]
+
+// the user, their playlists, and the first playlist with its songs, artists and pictures
+const loadHome = (token, dispatch) => Promise.allSettled([
+  spotify.getMe().then(user => dispatch({type: 'SET_USER', user})),
+  getUserPlaylistsHandler(token).then(async playlists => {
+    dispatch({type: "SET_PLAYLISTS", playlists});
+    const playlist = await getSinglePlaylist(token, playlists?.items[0]);
+    dispatch({type: "SET_CURRENT_PLAYLIST", playlist});
+    const artists = await fetchPlaylistArtists(playlist, token);
+    await preloadImages(homeImages(playlists, playlist, artists), IMAGES_MAX_WAIT);
+  }),
+]).then(results => results
+  .filter(result => result.status === "rejected")
+  .forEach(result => console.error(result.reason)))
+
 function App() {
   const [{token}, dispatch] = useDataLayerValue();
 
-  // true until we know if there is a saved login, so the login page doesn't flash on refresh
-  const [checkingLogin, setCheckingLogin] = useState(true);
+  // true until we know if there is a saved login, so the login page doesn't flash on refresh,
+  // and then until the home page's data has loaded, so it opens with everything in place
+  const [loading, setLoading] = useState(true);
+  // once loaded, the loading screen's logo moves into the top bar, then the page comes in
+  const [logoLanded, setLogoLanded] = useState(false);
+  const topBarLogo = useRef(null);
 
   const playerCreated = useRef(false);
 
@@ -82,59 +117,42 @@ function App() {
 
   useEffect(()=>{
     getTokenFromSpotify().then(_token => {
-    if(_token){
+      if(!_token) return;
       spotify.setAccessToken(_token);
       dispatch({
         type: "SET_TOKEN",
         token : _token,
       });
-      spotify.getMe().then(user=>{
-        dispatch({
-          type: 'SET_USER',
-          user: user
-        });
-
-      });
-      getUserPlaylistsHandler(_token).then(playlists => {
-        dispatch ({
-          type:"SET_PLAYLISTS",
-          playlists: playlists,
-        });
-        return getSinglePlaylist(_token, playlists?.items[0]).then(data=>dispatch({
-          type:"SET_CURRENT_PLAYLIST",
-          playlist: data
-        }))
-      }).catch(console.error)
-
-    }
-    }).catch(console.error).finally(() => setCheckingLogin(false));
+      return loadHome(_token, dispatch);
+    }).catch(console.error).finally(() => setLoading(false));
 
   },[dispatch]);
 
   return (
     <Router>
       <div className="App">
-          {
-            token ? (
-              <> 
-                  <TopBar/>
-                  <MainScreen>
-                    <Sidebar/>
+          {token && !loading && <TopBar logoRef={topBarLogo} logoHidden={!logoLanded}/>}
+          {/* the same loading screen while loading and while leaving, so its bars fade out instead of vanishing;
+              after the top bar, so the top bar's logo is on the page when this one sets off */}
+          {token && !logoLanded && (
+            <LoadingScreen leaveTo={loading ? undefined : topBarLogo} onLeft={() => setLogoLanded(true)}/>
+          )}
+          {token && logoLanded && (
+            <MainScreen>
+              <Sidebar/>
 
-                    <div className="main_content">
-                      <Route exact path = "/" render={(props)=>(
-                        <PlayerBody/>)}/>  
-                      <Route path ="/search">
-                        <Search/>
-                      </Route>
+              <div className="main_content">
+                <Route exact path = "/" render={(props)=>(
+                  <PlayerBody/>)}/>  
+                <Route path ="/search">
+                  <Search/>
+                </Route>
 
-                      <PlayerCard/>
-                    </div>
-                  </MainScreen>
-                </>
-            )
-            : !checkingLogin && (<Login/>)
-          }
+                <PlayerCard/>
+              </div>
+            </MainScreen>
+          )}
+          {!token && !loading && <Login/>}
       </div>
     </Router>
   );

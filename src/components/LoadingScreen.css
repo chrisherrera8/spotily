@@ -1,0 +1,77 @@
+.loading_screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    height: 100vh;
+    height: 100dvh;
+}
+
+/* over the top bar, while the logo moves up into it */
+.loading_screen_leaving {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+}
+
+.loading_logo {
+    width: min(40vw, 360px);
+    animation: loading_logo_glow 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes loading_logo_glow {
+    from { opacity: 0.6; }
+    to { opacity: 1; filter: drop-shadow(0 0 18px var(--color-secondary)); }
+}
+
+/* like the bars on the song that is playing */
+.loading_bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: 28px;
+}
+.loading_bars span {
+    width: 5px;
+    height: 100%;
+    border-radius: 3px;
+    background-color: var(--color-secondary);
+    transform-origin: bottom;
+    animation: loading_bar .5s ease-in-out infinite alternate;
+}
+.loading_bars span:nth-child(2) { animation-delay: -.2s; animation-duration: .35s; }
+.loading_bars span:nth-child(3) { animation-delay: -.4s; animation-duration: .65s; }
+.loading_bars span:nth-child(4) { animation-delay: -.1s; animation-duration: .45s; }
+
+@keyframes loading_bar {
+    from { transform: scaleY(0.3); }
+    to { transform: scaleY(1); }
+}
+
+.loading_screen_leaving .loading_bars {
+    opacity: 0;
+    transition: opacity .3s;
+}
+
+@media (max-width: 700px){
+    /* over the top bar, while the logo moves up into it */
+.loading_screen_leaving {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+}
+
+.loading_logo {
+        width: 70vw;
+    }
+}
+
+@media (prefers-reduced-motion: reduce){
+    .loading_logo,
+    .loading_bars span {
+        animation: none;
+    }
+}

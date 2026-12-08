@@ -17,9 +17,24 @@
     margin-right: calc(-1 * (var(--sidebar-width) + 20px));
 }
 
+/* when the app opens, slides in beside the page like it does coming back from search
+   (on phones it sits above the page and doesn't slide) */
+@media (min-width: 701px){
+    .sidebar {
+        animation: sidebar_enter .4s backwards;
+    }
+}
+@keyframes sidebar_enter {
+    from {
+        opacity: 0;
+        margin-right: calc(-1 * (var(--sidebar-width) + 20px));
+    }
+}
+
 @media (prefers-reduced-motion: reduce){
     .sidebar {
         transition: none;
+        animation: none;
     }
 }
 

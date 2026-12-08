@@ -6,31 +6,17 @@ import ArtistsContainer from "./ArtistsContainer";
 import { useDataLayerValue } from "../state/DataLayer";
 import PlayCircleFilledIcon from "@material-ui/icons/PlayCircleFilled";
 
-import axios from "axios";
-
-const getArtistInfo = (artistUrl, token) => {
-  const options = {
-    url: artistUrl,
-    method: "GET",
-    headers: {
-      Authorization: "Bearer " + token,
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-  };
-  return axios(options)
-    .then((res) => {
-      return res.data;
-    })
-    .catch((e) => console.log(e));
-};
+import { fetchPlaylistArtists, loadedPlaylistArtists } from "../utils/playlistArtists";
 
 export default function PlayerBody() {
   const [
     { current_playlist, token, player_id, spotify_player, artist_filter, volume },
     dispatch,
   ] = useDataLayerValue();
-  const [artistsFromPlaylist, setArtistsFromPlaylist] = useState([]);
+  // already there when the app has loaded them, or when coming back to the page
+  const [artistsFromPlaylist, setArtistsFromPlaylist] = useState(
+    () => loadedPlaylistArtists(current_playlist) ?? []
+  );
   const handleArtistSelected = (artist)=>{
     if(artist?.name===artist_filter)
         dispatch({
@@ -76,31 +62,13 @@ export default function PlayerBody() {
   };
 
   useEffect(() => {
-    const getPlaylistArtists = () => {
-      const promises = [];
-      const artistFetched = [];
-      const items = current_playlist?.tracks?.items;
-
-      if (items) {
-        for (let item of items) {
-          const artistObj = item.track.artists[0];
-          if (!artistFetched.includes(artistObj.name)) {
-            promises.push(getArtistInfo(artistObj.href, token));
-            artistFetched.push(artistObj.name);
-          }
-        }
-        return promises;
-      }
-    };
-
+    // the playlist from the list of playlists has no songs yet
+    if (!current_playlist?.tracks?.items) return;
     let outdated = false;
-    Promise.all(getPlaylistArtists())
-      // a failed request gives undefined instead of an artist
-      .then((values) => {
-        // another playlist may have been selected in the meantime
-        if (!outdated) setArtistsFromPlaylist(values.filter(Boolean));
-      })
-      .catch((e) => console.log(e));
+    fetchPlaylistArtists(current_playlist, token).then((artists) => {
+      // another playlist may have been selected in the meantime
+      if (!outdated) setArtistsFromPlaylist(artists);
+    });
     return () => {
       outdated = true;
     };

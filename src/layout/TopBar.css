@@ -32,6 +32,26 @@
     height: 44px;
 }
 
+/* keeps its place while the loading screen's logo moves into it */
+.top_bar_logo_hidden{
+    visibility: hidden;
+}
+
+/* fade in as the logo arrives, when the app opens */
+.top_bar nav,
+.top_bar_user{
+    animation: top_bar_enter .4s ease-out .3s backwards;
+}
+@keyframes top_bar_enter{
+    from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce){
+    .top_bar nav,
+    .top_bar_user{
+        animation: none;
+    }
+}
+
 .top_bar_user{
     display: flex;
     align-items: center;
