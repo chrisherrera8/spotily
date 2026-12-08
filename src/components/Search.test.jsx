@@ -50,8 +50,12 @@ const app = () => render(
 )
 
 // the song rows show the artist's name too
-const artistCard = (name) => screen.getAllByText(name).find(el => el.closest(".single_artist_container")).parentElement
-const findArtistCard = (name) => waitFor(() => artistCard(name))
+const artistCard = (name) => screen.queryAllByText(name).find(el => el.closest(".single_artist_container"))?.parentElement ?? null
+const findArtistCard = (name) => waitFor(() => {
+    const card = artistCard(name)
+    if (!card) throw new Error(`no artist card for ${name}`)
+    return card
+})
 
 const input = () => screen.getByPlaceholderText("Search for artists, songs or albums")
 
@@ -60,9 +64,12 @@ const search = (text) => {
     fireEvent.keyUp(input(), {code: "Enter"})
 }
 
-const goTo = async (page) => {
-    fireEvent.click(screen.getByText(page))
-    if (page === "Home") await screen.findByText("Home page")
+const goTo = (page) => fireEvent.click(screen.getByText(page))
+
+const leaveAndComeBack = async () => {
+    goTo("Home")
+    await screen.findByText("Home page")
+    goTo("Search")
 }
 
 beforeEach(() => {
@@ -92,9 +99,25 @@ afterEach(() => {
 
 test("shows the results of a search", async () => {
     app()
+
+    search("adele")
+
+    await screen.findByText("Hello")
+    expect(screen.queryByText("Hello")).not.toBeNull()
+    expect(artistCard("Adele")).not.toBeNull()
+    const searchUrls = fetchMock.mock.calls.map(([url]) => new URL(url)).filter(url => url.pathname === "/v1/search")
+    expect(searchUrls.map(url => url.searchParams.get("q"))).toEqual(["adele", "adele"])
+})
+
+test("hides the results on the home page", async () => {
+    app()
     search("adele")
     await screen.findByText("Hello")
-    artistCard("Adele")
+
+    goTo("Home")
+
+    await screen.findByText("Home page")
+    expect(screen.queryByText("Hello")).toBeNull()
 })
 
 test("keeps the results after going home and back", async () => {
@@ -102,12 +125,10 @@ test("keeps the results after going home and back", async () => {
     search("adele")
     await screen.findByText("Hello")
 
-    await goTo("Home")
-    expect(screen.queryByText("Hello")).toBeNull()
-    await goTo("Search")
+    await leaveAndComeBack()
 
-    screen.getByText("Hello")
-    artistCard("Adele")
+    expect(screen.queryByText("Hello")).not.toBeNull()
+    expect(artistCard("Adele")).not.toBeNull()
 })
 
 test("doesn't search again when coming back", async () => {
@@ -116,8 +137,8 @@ test("doesn't search again when coming back", async () => {
     await screen.findByText("Hello")
     const sent = searchesSent()
 
-    await goTo("Home")
-    await goTo("Search")
+    await leaveAndComeBack()
+    // let any search started on coming back go out
     await act(() => new Promise(resolve => setTimeout(resolve, 0)))
 
     expect(searchesSent()).toBe(sent)
@@ -128,8 +149,7 @@ test("shows the last search in the box when coming back", async () => {
     search("adele")
     await screen.findByText("Hello")
 
-    await goTo("Home")
-    await goTo("Search")
+    await leaveAndComeBack()
 
     expect(input().value).toBe("adele")
 })
@@ -137,13 +157,14 @@ test("shows the last search in the box when coming back", async () => {
 test("keeps the selected artist and their songs", async () => {
     app()
     search("adele")
-    fireEvent.click(await findArtistCard("Adele"))
+    const adeleCard = await findArtistCard("Adele")
+    fireEvent.click(adeleCard)
     await screen.findByText("Skyfall")
 
-    await goTo("Home")
-    await goTo("Search")
+    await leaveAndComeBack()
 
-    screen.getByText("Skyfall")
+    expect(screen.queryByText("Skyfall")).not.toBeNull()
+    expect(screen.queryByText("Hello")).toBeNull()
     expect(artistCard("Adele").className).toContain("selected")
 })
 
@@ -152,21 +173,23 @@ test("shows results that arrive after leaving the page", async () => {
     searchResponses.adele = new Promise(resolve => { sendAdele = resolve })
     app()
     search("adele")
+    goTo("Home")
+    await screen.findByText("Home page")
+    expect(screen.queryByText("Hello")).toBeNull()
 
-    await goTo("Home")
     await act(async () => sendAdele(searches.adele))
-    await goTo("Search")
+    goTo("Search")
 
     await screen.findByText("Hello")
+    expect(screen.queryByText("Hello")).not.toBeNull()
 })
 
 test("a new search replaces the kept results", async () => {
     app()
     search("adele")
     await screen.findByText("Hello")
+    await leaveAndComeBack()
 
-    await goTo("Home")
-    await goTo("Search")
     search("queen")
 
     await screen.findByText("Bohemian Rhapsody")
@@ -182,6 +205,7 @@ test("ignores results of an older search that arrive late", async () => {
     await screen.findByText("Bohemian Rhapsody")
 
     await act(async () => sendAdele(searches.adele))
+
     await waitFor(() => expect(screen.queryByText("Hello")).toBeNull())
-    screen.getByText("Bohemian Rhapsody")
+    expect(screen.queryByText("Bohemian Rhapsody")).not.toBeNull()
 })
