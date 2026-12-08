@@ -157,7 +157,7 @@
     color: rgb(212, 212, 212);
 }
 
-/* right of the button, with a see-through gap the pointer can cross without closing it */
+/* right of the button, just the bar and its knob, with a see-through gap the pointer can cross without closing it */
 .volume_popup{
     position: absolute;
     top: 50%;
@@ -166,9 +166,6 @@
     display: flex;
     padding: 8px 10px;
     margin-left: 4px;
-    border-radius: 10px;
-    background-color: rgba(0, 0, 0, 0.85);
-    backdrop-filter: blur(12px);
     opacity: 0;
     pointer-events: none;
     transform: translate(-6px, -50%);
