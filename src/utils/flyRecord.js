@@ -2,9 +2,15 @@
 // A copy of the record flies over the page, while the record at each end stays hidden until it lands.
 
 // how long a record takes to come out of its sleeve and fly to the other end, or back in
-export const RECORD_FLIGHT = 700
+export const RECORD_FLIGHT = 850
 // the part of the flight spent coming out of the sleeve, or going back in
-const SLEEVE_PART = 0.3
+const SLEEVE_PART = 0.25
+// how high the record jumps above the higher end, as a part of how far across it goes, and at least and at most
+const JUMP = 0.3
+const MIN_JUMP = 40
+const MAX_JUMP = 140
+// how many points the arc is drawn through
+const ARC_POINTS = 32
 
 // the flights on screen; a new click lands them at once
 let flights = []
@@ -59,13 +65,62 @@ const copyOf = (record, size) => {
     return flight
 }
 
-// where the box is: placed at the box's corner and scaled to its size, with the bottom `hidden` pixels cut off
-const at = ({left, top, width}, size, hidden = 0, easing = "ease-in-out") => ({
+// where the box is: placed at the box's corner and scaled to its size, with the bottom `hidden` pixels cut off;
+// `easing` is how it moves on to the next one
+const at = ({left, top, width}, size, hidden = 0, easing = "linear") => ({
     transform: `translate(${left}px, ${top}px) scale(${width / size})`,
     clipPath: `inset(0 0 ${hidden / width * 100}% 0)`,
     easing,
 })
+// where the element is, as a plain object: a DOMRect's sides are getters, which spreading it leaves out
+const boxOf = (element) => {
+    const {left, top, width, height} = element.getBoundingClientRect()
+    return {left, top, width, height}
+}
 const lifted = (box, by) => ({...box, top: box.top - by})
+
+const centreOf = ({left, top, width, height}) => ({x: left + width / 2, y: top + height / 2})
+const between = (a, b, part) => a + (b - a) * part
+// about how long a quarter of an ellipse with these radii is
+const quarterLength = (rx, ry) => Math.PI / 2 * Math.sqrt((rx * rx + ry * ry) / 2)
+// slow at both ends and fastest at the top
+const easeInOut = (t) => (1 - Math.cos(Math.PI * t)) / 2
+
+// the boxes the record passes through going from the `from` box to the `to` box:
+// it jumps straight up, curves over a peak above both ends and drops straight down onto `to`,
+// along a quarter ellipse up to the peak and another down from it;
+// each comes with the part of the way along it is at, `at`, from just after 0 to just before 1
+export const arc = (from, to) => {
+    const a = centreOf(from)
+    const b = centreOf(to)
+    const higher = Math.min(a.y, b.y)
+    const jump = Math.min(Math.max(Math.abs(b.x - a.x) * JUMP, MIN_JUMP), MAX_JUMP)
+    // the record stays on screen at the peak, unless an end is already off it
+    const peakHalf = (from.height + to.height) / 4
+    const peak = {x: (a.x + b.x) / 2, y: Math.min(higher, Math.max(higher - jump, peakHalf))}
+    const up = {rx: peak.x - a.x, ry: a.y - peak.y}
+    const down = {rx: b.x - peak.x, ry: b.y - peak.y}
+    const upLength = quarterLength(up.rx, up.ry)
+    const split = upLength / (upLength + quarterLength(down.rx, down.ry) || 1)
+
+    const centreAt = (along) => {
+        if (along < split) {
+            const angle = along / split * Math.PI / 2
+            return {x: peak.x - up.rx * Math.cos(angle), y: a.y - up.ry * Math.sin(angle)}
+        }
+        const angle = (along - split) / (1 - split) * Math.PI / 2
+        return {x: peak.x + down.rx * Math.sin(angle), y: b.y - down.ry * Math.cos(angle)}
+    }
+
+    return Array.from({length: ARC_POINTS - 1}, (_, i) => {
+        const at = (i + 1) / ARC_POINTS
+        const along = easeInOut(at)
+        const {x, y} = centreAt(along)
+        const width = between(from.width, to.width, along)
+        const height = between(from.height, to.height, along)
+        return {at, box: {left: x - width / 2, top: y - height / 2, width, height}}
+    })
+}
 
 // lands every flight now, so a new click starts from records in place
 export const landRecords = () => flights.slice().forEach(flight => flight.land())
@@ -74,8 +129,8 @@ export const landRecords = () => flights.slice().forEach(flight => flight.land()
 // a record in a sleeve comes out of it first (out), or goes back into it last (back)
 // resolves once it has landed, even when cut short
 const fly = (from, to, {out = false, back = false} = {}) => new Promise(resolve => {
-    const start = from.getBoundingClientRect()
-    const end = to.getBoundingClientRect()
+    const start = boxOf(from)
+    const end = boxOf(to)
     const size = end.width
     const startHidden = out ? hiddenBelow(from) : 0
     const endHidden = back ? hiddenBelow(to) : 0
@@ -84,9 +139,17 @@ const fly = (from, to, {out = false, back = false} = {}) => new Promise(resolve 
     hide(from)
     hide(to)
 
-    const keyframes = [at(start, size, startHidden)]
-    if (out) keyframes.push({...at(lifted(start, startHidden), size), offset: SLEEVE_PART})
-    if (back) keyframes.push({...at(lifted(end, endHidden), size), offset: 1 - SLEEVE_PART})
+    // out of the sleeve, along the arc, and back into the other one
+    const arcFrom = lifted(start, startHidden)
+    const arcTo = lifted(end, endHidden)
+    const arcStart = out ? SLEEVE_PART : 0
+    const arcEnd = back ? 1 - SLEEVE_PART : 1
+    const keyframes = [at(start, size, startHidden, out ? "ease-out" : "linear")]
+    if (out) keyframes.push({...at(arcFrom, size), offset: arcStart})
+    arc(arcFrom, arcTo).forEach(point => keyframes.push(
+        {...at(point.box, size), offset: between(arcStart, arcEnd, point.at)}
+    ))
+    if (back) keyframes.push({...at(arcTo, size, 0, "ease-in"), offset: arcEnd})
     keyframes.push(at(end, size, endHidden))
     const animation = flight.animate(keyframes, {duration: RECORD_FLIGHT, fill: "forwards"})
 

@@ -109,8 +109,9 @@ const openHomeAndWait = async () => {
 const homeRecordDisc = () => homeRecord().querySelector(".vinyl_record")
 const sidebarRecord = (name) => sidebarPlaylist(name).querySelector(".vinyl_record")
 // jsdom lays nothing out, so this puts everything somewhere on screen
+// (in a DOMRect, like a browser gives, whose sides are getters)
 const layOutOnScreen = () => vi.spyOn(Element.prototype, "getBoundingClientRect")
-    .mockReturnValue({left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100})
+    .mockImplementation(() => new DOMRect(0, 0, 100, 100))
 
 // the record flights started, which a test lands when it chooses
 let flights
@@ -118,8 +119,8 @@ let flights
 // from here on the cards turn over and the records fly; they land right away, or when the test lands them
 const animate = ({landRecordsAtOnce}) => {
     vi.stubGlobal("matchMedia", () => ({matches: false}))
-    Element.prototype.animate = function () {
-        const animation = {cancel: () => {}, onfinish: null}
+    Element.prototype.animate = function (keyframes) {
+        const animation = {cancel: () => {}, onfinish: null, keyframes}
         if (!this.classList.contains("record_flight")) return animation
         if (landRecordsAtOnce) queueMicrotask(() => animation.onfinish())
         else flights.push(animation)
@@ -383,6 +384,18 @@ test("the last playlist's record flies back, and its sleeve stays empty until it
 
     expect(flights).toHaveLength(2)
     expect(sidebarRecord("Road Trip").style.visibility).toBe("hidden")
+})
+
+test("both records fly through places on the page", async () => {
+    await openHomeAndWait()
+    layOutOnScreen()
+    flyRecords()
+
+    fireEvent.click(sidebarPlaylist("Gym"))
+
+    const keyframes = flights.flatMap(flight => flight.keyframes)
+    expect(flights).toHaveLength(2)
+    expect(keyframes.filter(frame => /NaN/.test(frame.transform + frame.clipPath))).toEqual([])
 })
 
 test("once both records have landed, the last one shows in its sleeve and the clicked one at the top", async () => {
