@@ -1,14 +1,23 @@
-/* A vinyl record on a card, with the playlist name below it */
+/* A vinyl record tucked behind a solid sleeve, with only the top of the
+   record showing above it and the playlist name on the sleeve */
 .playlist_card{
-    box-sizing: border-box;
-    width: 100%;
-    height: 100%;
-    padding: 10px;
-    border-radius: 10px;
-    background-color: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(8px);
+    /* how wide the record is, and how much of it shows above the sleeve */
+    --vinyl-size: 84%;
+    --vinyl-showing: 0.33;
+    /* room above the record, so lifting it on hover stays inside the card */
+    padding-top: calc(var(--vinyl-size) * 0.1);
     color: white;
     text-align: center;
+}
+
+/* only the top half of the record is drawn, so none of it can show below the
+   short sleeve, which covers the record from --vinyl-showing down */
+.vinyl_slot{
+    width: var(--vinyl-size);
+    margin: 0 auto;
+    aspect-ratio: 2;
+    overflow: hidden;
+    transition: translate 0.3s ease;
 }
 
 .vinyl_record{
@@ -18,6 +27,24 @@
     overflow: hidden;
     background-color: rgb(12, 12, 12);
     animation: vinyl_spin 4s linear infinite paused;
+}
+
+/* sits over the record; positioned so it paints over the spinning
+   (transformed) record */
+.playlist_card_sleeve{
+    position: relative;
+    box-sizing: border-box;
+    margin-top: calc(var(--vinyl-size) * (var(--vinyl-showing) - 0.5));
+    padding: 2px 10px 10px;
+    border-radius: 10px;
+    /* what the old see-through white looked like over the page's blue */
+    background-color: rgb(29, 47, 69);
+}
+
+/* on hover, slide the record up out of the sleeve (by a tenth of the record,
+   since the slot is half its height) and spin it */
+.playlist_card:hover .vinyl_slot{
+    translate: 0 -20%;
 }
 
 .playlist_card:hover .vinyl_record{
@@ -44,16 +71,21 @@
         repeating-radial-gradient(circle closest-side, transparent 0 5%, rgba(0, 0, 0, 0.35) 6% 7%);
 }
 
-/* up to two lines, then cut off */
+/* one line, cut off with an ellipsis, so a long name doesn't make the card taller */
 .playlist_card_name{
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
     margin-top: 8px;
+    white-space: nowrap;
     overflow: hidden;
-    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
     font-size: 13px;
     font-weight: 600;
+}
+/* on hover the name can slide, to show its end; PlaylistCard.jsx moves it */
+.playlist_card:hover .playlist_card_name{
+    text-overflow: clip;
+}
+.playlist_card:hover .playlist_card_name span{
+    display: inline-block;
 }
 
 @keyframes vinyl_spin{
@@ -66,15 +98,19 @@
     .vinyl_record{
         animation: none;
     }
+    .vinyl_slot{
+        transition: none;
+    }
 }
 
-/* one line of name, so the playlist strip stays short */
+/* a smaller name, so the playlist strip stays short */
 @media (max-width: 700px){
-    .playlist_card{
-        padding: 6px;
+    .playlist_card_sleeve{
+        padding-right: 6px;
+        padding-bottom: 6px;
+        padding-left: 6px;
     }
     .playlist_card_name{
-        -webkit-line-clamp: 1;
         margin-top: 4px;
         font-size: 12px;
     }
