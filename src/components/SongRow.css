@@ -16,7 +16,13 @@
 .song_info{
     margin-left: 12px;
     min-width: 0;
-    overflow-wrap: anywhere;
+}
+/* one line each, cut off with an ellipsis, so a long name doesn't make the card taller */
+.song_info h1,
+.song_info p{
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .song_info h1 {
     font-size :  16px;

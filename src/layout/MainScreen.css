@@ -3,6 +3,8 @@
     width: 100%;
     /* the space below the top bar (64px) */
     height: calc(100vh - 64px);
+    /* dvh leaves out the mobile browser's address bar */
+    height: calc(100dvh - 64px);
 }
 
 /* the open page, with the player card on top of it */
@@ -13,4 +15,11 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+}
+
+@media (max-width: 700px){
+    /* the playlist strip sits above the page */
+    .main_screen{
+        flex-direction: column;
+    }
 }

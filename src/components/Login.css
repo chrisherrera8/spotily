@@ -2,11 +2,13 @@
     display:grid;
     place-items:center;
     height: 100vh;
+    height: 100dvh;
     background-color: black;
 }
 
+/* the logo is 500px wide, wider than a phone */
 .login > img {
-   
+    max-width: 90vw;
 }
 
 .login > button {

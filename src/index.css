@@ -7,6 +7,10 @@
   --gradient-end: oklch(from var(--color-secondary) min(l, 0.5) calc(c * 0.75) h);
 }
 
+/* Mobile breakpoint: every file uses @media (max-width: 700px).
+   The song grid also drops to 2 columns at 1100px (Body.css).
+   Custom properties can't be used in media queries, so the value is repeated there. */
+
 body::-webkit-scrollbar {
   display: none;
 }
@@ -28,4 +32,11 @@ body {
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
+}
+
+@media (max-width: 700px){
+    /* iOS Safari ignores fixed backgrounds, and they make scrolling jank */
+    body {
+        background-attachment: scroll, scroll;
+    }
 }
