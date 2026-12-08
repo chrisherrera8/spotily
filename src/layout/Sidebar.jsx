@@ -25,8 +25,10 @@ export default function Sidebar() {
     };
     return (
         <div className={`sidebar ${onSearchPage ? "sidebar_hidden" : ""}`}>
-            <strong className="sidebar_title">PLAYLISTS</strong>
-            <hr/>
+            <div className="sidebar_header">
+                <strong className="sidebar_title">PLAYLISTS</strong>
+                <hr/>
+            </div>
             <div className ="sidebar_playlists">{playlistsComponents}</div>
         </div>
     )

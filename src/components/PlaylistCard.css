@@ -3,7 +3,9 @@
 .playlist_card{
     /* how wide the record is, and how much of it shows above the sleeve */
     --vinyl-size: 84%;
-    --vinyl-showing: 0.33;
+    --vinyl-showing: 0.38;
+    /* the accent color of the sleeve the name sits on */
+    --sleeve-color: oklch(0.22 0.035 250);
     /* room above the record, so lifting it on hover stays inside the card */
     padding-top: calc(var(--vinyl-size) * 0.1);
     color: white;
@@ -37,8 +39,7 @@
     margin-top: calc(var(--vinyl-size) * (var(--vinyl-showing) - 0.5));
     padding: 2px 10px 10px;
     border-radius: 10px;
-    /* what the old see-through white looked like over the page's blue */
-    background-color: rgb(29, 47, 69);
+    background-color: var(--sleeve-color);
 }
 
 /* on hover, slide the record up out of the sleeve (by a tenth of the record,
