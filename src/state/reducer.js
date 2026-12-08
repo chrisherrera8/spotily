@@ -21,6 +21,8 @@ export const initialState ={
         artists: [],
         tracks: [],
         selectedArtist: null,
+        albums: [], // the selected artist's albums
+        selectedAlbum: null,
     },
     token:null//"BQBVSb1nFNbCcpcsstzWqDj44xfNZNbhqfm5OKDqXTrQ1p8PT4…PGDRzsnC0Gh0oho_YC8Fc9voYwXN6tVnmPLJ22jDQ2f6ppQdV"
 };
@@ -128,17 +130,39 @@ export const reducer = (state, action) => {
                     shownQuery: action.query,
                     artists: action.artists,
                     tracks: action.tracks,
-                    selectedArtist: null
+                    selectedArtist: null,
+                    albums: [],
+                    selectedAlbum: null
                 }
             }
         case 'SELECT_SEARCH_ARTIST':
             return{
                 ...state,
-                search: {...state.search, selectedArtist: action.artist}
+                search: {...state.search, selectedArtist: action.artist, albums: [], selectedAlbum: null}
             }
-        case 'SET_ARTIST_TRACKS':
+        case 'SET_ARTIST_ALBUMS':
             // another artist may have been selected in the meantime
             if(action.artist !== state.search.selectedArtist) return state;
+            return{
+                ...state,
+                search: {...state.search, albums: action.albums}
+            }
+        case 'SET_ARTIST_TRACKS':
+            // another artist may have been selected in the meantime,
+            // and an album picked before the popular songs arrived keeps its songs
+            if(action.artist !== state.search.selectedArtist || state.search.selectedAlbum) return state;
+            return{
+                ...state,
+                search: {...state.search, tracks: action.tracks}
+            }
+        case 'SELECT_SEARCH_ALBUM':
+            return{
+                ...state,
+                search: {...state.search, selectedAlbum: action.album}
+            }
+        case 'SET_ALBUM_TRACKS':
+            // another album may have been selected in the meantime
+            if(action.album !== state.search.selectedAlbum) return state;
             return{
                 ...state,
                 search: {...state.search, tracks: action.tracks}
