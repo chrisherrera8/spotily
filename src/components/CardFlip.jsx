@@ -1,6 +1,8 @@
 import React from 'react'
 
 const HALF_TURN = 200
+// how long the first card takes to turn away and the new one to turn in
+export const CARDS_FLIP = 2 * HALF_TURN
 const FACING = "perspective(700px) rotateY(0deg)"
 const EDGE_ON = "perspective(700px) rotateY(-90deg)"
 const delay = i => Math.min(i, 20) * 30

@@ -21,7 +21,8 @@ export const initialState ={
         artists: [],
         tracks: [],
         selectedArtist: null,
-        albums: [], // the selected artist's albums
+        albums: [], // the albums on screen; the last artist's until the selected artist's arrive
+        albumsArtist: null, // whose albums are on screen
         selectedAlbum: null,
     },
     token:null//"BQBVSb1nFNbCcpcsstzWqDj44xfNZNbhqfm5OKDqXTrQ1p8PT4…PGDRzsnC0Gh0oho_YC8Fc9voYwXN6tVnmPLJ22jDQ2f6ppQdV"
@@ -132,20 +133,22 @@ export const reducer = (state, action) => {
                     tracks: action.tracks,
                     selectedArtist: null,
                     albums: [],
+                    albumsArtist: null,
                     selectedAlbum: null
                 }
             }
         case 'SELECT_SEARCH_ARTIST':
             return{
                 ...state,
-                search: {...state.search, selectedArtist: action.artist, albums: [], selectedAlbum: null}
+                // the old albums stay until the new ones arrive, so they can turn over into them
+                search: {...state.search, selectedArtist: action.artist, selectedAlbum: null}
             }
         case 'SET_ARTIST_ALBUMS':
             // another artist may have been selected in the meantime
             if(action.artist !== state.search.selectedArtist) return state;
             return{
                 ...state,
-                search: {...state.search, albums: action.albums}
+                search: {...state.search, albums: action.albums, albumsArtist: action.artist}
             }
         case 'SET_ARTIST_TRACKS':
             // another artist may have been selected in the meantime,
@@ -156,6 +159,8 @@ export const reducer = (state, action) => {
                 search: {...state.search, tracks: action.tracks}
             }
         case 'SELECT_SEARCH_ALBUM':
+            // the albums on screen may still be the last artist's
+            if(state.search.albumsArtist !== state.search.selectedArtist) return state;
             return{
                 ...state,
                 search: {...state.search, selectedAlbum: action.album}

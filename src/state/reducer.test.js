@@ -62,6 +62,7 @@ test("ignores songs of an artist that is no longer selected", () => {
 
 const album25 = {id: "25", name: "25"}
 const album21 = {id: "21", name: "21"}
+const albumNightAtTheOpera = {id: "opera", name: "A Night at the Opera"}
 const songs = (id) => ({id, tracks: {items: [{id}]}})
 const artistSelected = () => reducer(withResults("adele", {artists: [adele, queen], tracks: results.tracks}), {type: "SELECT_SEARCH_ARTIST", artist: adele})
 const withAlbums = () => reducer(artistSelected(), {type: "SET_ARTIST_ALBUMS", artist: adele, albums: [album25, album21]})
@@ -82,12 +83,28 @@ test("ignores albums of an artist that is no longer selected", () => {
     expect(next).toBe(state)
 })
 
-test("selecting another artist clears the albums and the selected album", () => {
+test("selecting another artist keeps the albums until theirs arrive, and clears the selected album", () => {
     const state = reducer(withAlbums(), {type: "SELECT_SEARCH_ALBUM", album: album25})
 
     const next = reducer(state, {type: "SELECT_SEARCH_ARTIST", artist: queen})
 
-    expect(next.search).toMatchObject({selectedArtist: queen, albums: [], selectedAlbum: null})
+    expect(next.search).toMatchObject({selectedArtist: queen, albums: [album25, album21], albumsArtist: adele, selectedAlbum: null})
+})
+
+test("the new artist's albums replace the last artist's", () => {
+    const state = reducer(withAlbums(), {type: "SELECT_SEARCH_ARTIST", artist: queen})
+
+    const next = reducer(state, {type: "SET_ARTIST_ALBUMS", artist: queen, albums: [albumNightAtTheOpera]})
+
+    expect(next.search).toMatchObject({albums: [albumNightAtTheOpera], albumsArtist: queen})
+})
+
+test("the last artist's albums can't be selected while the new artist's are loading", () => {
+    const state = reducer(withAlbums(), {type: "SELECT_SEARCH_ARTIST", artist: queen})
+
+    const next = reducer(state, {type: "SELECT_SEARCH_ALBUM", album: album25})
+
+    expect(next).toBe(state)
 })
 
 test("a new search's results clear the albums", () => {
@@ -96,7 +113,7 @@ test("a new search's results clear the albums", () => {
 
     const next = reducer(state, {type: "SET_SEARCH_RESULTS", query: "queen", artists: [queen], tracks: results.tracks})
 
-    expect(next.search).toMatchObject({albums: [], selectedAlbum: null})
+    expect(next.search).toMatchObject({albums: [], albumsArtist: null, selectedAlbum: null})
 })
 
 test("shows the songs of the selected album", () => {

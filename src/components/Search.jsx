@@ -1,7 +1,9 @@
-import React from 'react'
+import React, { useState } from 'react'
+import { Collapse } from '@material-ui/core'
 import { useDataLayerValue } from '../state/DataLayer'
 import Header from '../layout/Header'
 import ArtistsContainer from "./ArtistsContainer";
+import { CARDS_FLIP } from './CardFlip'
 import SongsBody from './SongsBody'
 import { spotifyFetch } from '../utils/spotifyFetch'
 import { getAlbumTracks, getArtistAlbums, getTopTracks } from '../utils/spotifyCatalog'
@@ -43,13 +45,22 @@ const startSongPlayback = (song, token, player_id, spotify_player, volume) =>{
 
 // waits for the search box to move up
 const RESULTS_DELAY = 400
+// how long the albums row takes to open or close
+const ALBUMS_SLIDE = 400
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 export default function Search() {
 
 
     const [{token, player_id, spotify_player, volume, search}, dispatch] = useDataLayerValue()
     // kept in the data layer, so they are still there when coming back to this page
-    const {query, shownQuery, artists, tracks, selectedArtist, albums, selectedAlbum} = search
+    const {query, shownQuery, artists, tracks, selectedArtist, albums, albumsArtist, selectedAlbum} = search
+    const hasAlbums = albums.length > 0
+    // the last albums stay on screen while the row closes
+    const [closingAlbums, setClosingAlbums] = useState({albums, albumsArtist})
+    if (hasAlbums && albums !== closingAlbums.albums) setClosingAlbums({albums, albumsArtist})
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const selectTrack = (trackObj) => {
         const tracksTranformed = {
             track:trackObj
@@ -67,11 +78,20 @@ export default function Search() {
 
     const handleArtistSelected = (artist) =>{
         dispatch({type: "SELECT_SEARCH_ARTIST", artist})
-        getArtistAlbums(artist, token)
-            .then(albums => dispatch({type: "SET_ARTIST_ALBUMS", artist, albums}))
-            .catch(console.error)
-        getTopTracks(artist, token)
-            .then(tracks => dispatch({type: "SET_ARTIST_TRACKS", artist, tracks: songList(`${artist.id} top`, tracks)}))
+        const albumsShown = getArtistAlbums(artist, token)
+            .catch(error => {
+                console.error(error)
+                // so the last artist's albums don't stay
+                return []
+            })
+            .then(albums => {
+                dispatch({type: "SET_ARTIST_ALBUMS", artist, albums})
+                return albums
+            })
+        // the songs turn over after the albums, not at the same time
+        const albumsFlipped = albumsShown.then(albums => wait(albums.length > 0 && !reduceMotion ? CARDS_FLIP : 0))
+        Promise.all([getTopTracks(artist, token), albumsFlipped])
+            .then(([tracks]) => dispatch({type: "SET_ARTIST_TRACKS", artist, tracks: songList(`${artist.id} top`, tracks)}))
             .catch(console.error)
     }
 
@@ -112,17 +132,25 @@ export default function Search() {
                     <h1>Artists</h1>
                 </ArtistsContainer>
 
-                <ArtistsContainer
-                    artists={albums}
-                    handleArtistSelection={handleAlbumSelected}
-                    isSelected={album => album === selectedAlbum}
-                    flipKey={selectedArtist?.id}
-                    // a new artist's albums come in a new list
-                    flipIn={0}
-                    isAlbum
+                {/* opens when the first albums arrive, and fades out and closes when an artist has none */}
+                <Collapse
+                    in={hasAlbums}
+                    timeout={reduceMotion ? 0 : ALBUMS_SLIDE}
+                    unmountOnExit
+                    className={`albums_row ${hasAlbums ? "" : "albums_row_closing"}`}
                 >
-                    <h1>Albums</h1>
-                </ArtistsContainer>
+                    <ArtistsContainer
+                        artists={closingAlbums.albums}
+                        handleArtistSelection={handleAlbumSelected}
+                        isSelected={album => album === selectedAlbum}
+                        // another artist's albums turn over the ones on screen
+                        flipKey={closingAlbums.albumsArtist?.id}
+                        flipIn={0}
+                        isAlbum
+                    >
+                        <h1>Albums</h1>
+                    </ArtistsContainer>
+                </Collapse>
 
                 <SongsBody data = {tracks} selectTrack = {selectTrack} flipIn={RESULTS_DELAY}>
                     <h1>{selectedAlbum?.name ?? (selectedArtist ? "Popular songs" : "Songs")}</h1>
