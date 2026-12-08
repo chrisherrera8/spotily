@@ -1,24 +1,107 @@
 .login {
-    display:grid;
-    place-items:center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(24px, 6dvh, 64px);
     height: 100vh;
     height: 100dvh;
-    background-color: black;
+    position: relative;
+    overflow: hidden;
+    /* the logged-in gradient, without the still lines: MovingLines draws those */
+    background: linear-gradient(115deg, var(--gradient-start) 15%, var(--gradient-end));
 }
 
-/* the logo is 500px wide, wider than a phone */
-.login > img {
-    max-width: 90vw;
+/* in front of the moving lines */
+.login > :not(.moving_lines) {
+    position: relative;
+}
+
+/* big, but leaving room around it: 65% of the width, or about 40% of the height
+   (the logo is about twice as wide as tall) */
+.login_logo {
+    width: min(65vw, 75dvh, 760px);
+    /* comes down from above, fading in, when the page opens */
+    animation: login_logo_in 0.9s ease-out 0.15s both;
+}
+
+@keyframes login_logo_in {
+    from {
+        opacity: 0;
+        translate: 0 -40px;
+    }
+}
+
+@media (max-width: 700px){
+    .login_logo {
+        width: min(80vw, 75dvh);
+    }
 }
 
 .login > button {
-    padding:15px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.8em 2em;
     border-radius: 90px;
-    background-color: #1db954;
-    font-weight: 500;
-    color: white;
-    border: none;
+    background-color: transparent;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #cffafe;
+    text-shadow: 0 0 10px rgba(20, 184, 196, 0.6);
+    border: 2px solid rgb(20, 184, 196);
+    box-shadow: 0 0 12px rgba(20, 184, 196, 0.45), inset 0 0 12px rgba(20, 184, 196, 0.2);
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
     font-family: inherit;
-    font-size: inherit;
+    font-size: clamp(18px, 3dvh, 28px);
     cursor: pointer;
+}
+
+.login > button:hover {
+    box-shadow: 0 0 28px rgba(20, 184, 196, 0.8), inset 0 0 16px rgba(20, 184, 196, 0.35),
+        0 10px 24px rgba(0, 0, 0, 0.3);
+    transform: translateY(-3px) scale(1.03);
+}
+
+.login > button:active {
+    transform: translateY(0) scale(0.98);
+}
+/* rises in once the logo has come down. Uses `translate`, not `transform`, so it doesn't
+   fight the hover lift */
+.login > button {
+    animation: login_button_in 0.6s ease-out 0.9s both;
+}
+
+@keyframes login_button_in {
+    from {
+        opacity: 0;
+        translate: 0 16px;
+    }
+}
+
+/* under the logo, rising in with the button */
+.login_tagline {
+    margin: 0;
+    margin-bottom: calc(-0.5 * clamp(24px, 6dvh, 64px));
+    font-size: clamp(15px, 2.2dvh, 22px);
+    font-weight: 300;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    text-align: center;
+    color: rgba(207, 250, 254, 0.8);
+    animation: login_button_in 0.6s ease-out 0.9s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login_logo,
+    .login > button,
+    .login_tagline {
+        animation: none;
+    }
+}
+
+.login_spotify_icon {
+    width: 1.3em;
+    height: 1.3em;
+    flex-shrink: 0;
 }
