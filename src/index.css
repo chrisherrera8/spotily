@@ -8,6 +8,7 @@
 }
 
 /* Mobile breakpoint: every file uses @media (max-width: 700px).
+   The song grid also drops to 2 columns at 1100px (Body.css).
    Custom properties can't be used in media queries, so the value is repeated there. */
 
 body::-webkit-scrollbar {
