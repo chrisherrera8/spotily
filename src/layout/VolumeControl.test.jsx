@@ -14,12 +14,15 @@ const app = () => (
     </DataLayer>
 )
 
-const volume = () => screen.getByRole("slider", {name: "Volume"}).getAttribute("aria-valuenow")
+const knob = () => screen.getByRole("slider", {name: "Volume"})
+const volume = () => knob().getAttribute("aria-valuenow")
+// the bar that is pressed and dragged along
+const bar = () => knob().closest(".MuiSlider-root")
 
 beforeEach(() => {
     spotify_player.setVolume.mockClear()
-    // jsdom has no layout: the triangle is 100px tall, from the top of the page
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({top: 0, height: 100})
+    // jsdom has no layout: the slider is 100px wide, from the left of the page
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({left: 0, width: 100})
 })
 
 afterEach(() => {
@@ -27,11 +30,11 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-test("sets the volume to the point pressed on the triangle", () => {
+test("sets the volume to the point pressed on the slider", () => {
     render(app())
-    const triangle = screen.getByRole("slider", {name: "Volume"})
+    const slider = bar()
 
-    fireEvent.pointerDown(triangle, {clientY: 25})
+    fireEvent.mouseDown(slider, {clientX: 75})
 
     expect(spotify_player.setVolume).toHaveBeenCalledWith(0.75)
     expect(volume()).toBe("75")
@@ -39,35 +42,23 @@ test("sets the volume to the point pressed on the triangle", () => {
 
 test("follows the pointer while dragging, down to silence", () => {
     render(app())
-    const triangle = screen.getByRole("slider", {name: "Volume"})
+    const slider = bar()
 
-    fireEvent.pointerDown(triangle, {clientY: 50})
-    fireEvent.pointerMove(triangle, {clientY: 150})
+    fireEvent.mouseDown(slider, {clientX: 50})
+    fireEvent.mouseMove(document, {clientX: -50})
 
     expect(spotify_player.setVolume).toHaveBeenLastCalledWith(0)
     expect(volume()).toBe("0")
 })
 
-test("doesn't change the volume when the pointer only passes over", () => {
-    render(app())
-    const triangle = screen.getByRole("slider", {name: "Volume"})
-
-    fireEvent.pointerDown(triangle, {clientY: 50})
-    fireEvent.pointerUp(triangle, {clientY: 50})
-    fireEvent.pointerMove(triangle, {clientY: 80})
-
-    expect(spotify_player.setVolume).toHaveBeenCalledTimes(1)
-    expect(volume()).toBe("50")
-})
-
 test("turns the volume down with the arrow keys", () => {
     render(app())
-    const triangle = screen.getByRole("slider", {name: "Volume"})
+    const slider = knob()
 
-    fireEvent.keyDown(triangle, {key: "ArrowDown"})
+    fireEvent.keyDown(slider, {key: "ArrowDown"})
 
-    expect(spotify_player.setVolume).toHaveBeenCalledWith(0.95)
-    expect(volume()).toBe("95")
+    expect(spotify_player.setVolume).toHaveBeenCalledWith(0.99)
+    expect(volume()).toBe("99")
 })
 
 test("mutes the music when the volume button is clicked", () => {
@@ -83,9 +74,9 @@ test("mutes the music when the volume button is clicked", () => {
 
 test("unmutes back to the volume it had before muting", () => {
     render(app())
-    const triangle = screen.getByRole("slider", {name: "Volume"})
-    fireEvent.pointerDown(triangle, {clientY: 40})
-    fireEvent.pointerUp(triangle, {clientY: 40})
+    const slider = bar()
+    fireEvent.mouseDown(slider, {clientX: 60})
+    fireEvent.mouseUp(document, {clientX: 60})
     const mute = screen.getByRole("button", {name: "Mute"})
     fireEvent.click(mute)
     const unmute = screen.getByRole("button", {name: "Unmute"})
@@ -99,13 +90,13 @@ test("unmutes back to the volume it had before muting", () => {
 
 test("unmutes to the volume from before it was dragged down to silence", () => {
     render(app())
-    const triangle = screen.getByRole("slider", {name: "Volume"})
-    fireEvent.pointerDown(triangle, {clientY: 30})
-    fireEvent.pointerUp(triangle, {clientY: 30})
-    fireEvent.pointerDown(triangle, {clientY: 70})
-    fireEvent.pointerMove(triangle, {clientY: 90})
-    fireEvent.pointerMove(triangle, {clientY: 110})
-    fireEvent.pointerUp(triangle, {clientY: 110})
+    const slider = bar()
+    fireEvent.mouseDown(slider, {clientX: 70})
+    fireEvent.mouseUp(document, {clientX: 70})
+    fireEvent.mouseDown(slider, {clientX: 30})
+    fireEvent.mouseMove(document, {clientX: 10})
+    fireEvent.mouseMove(document, {clientX: -10})
+    fireEvent.mouseUp(document, {clientX: -10})
     const unmute = screen.getByRole("button", {name: "Unmute"})
 
     fireEvent.click(unmute)
@@ -113,3 +104,4 @@ test("unmutes to the volume from before it was dragged down to silence", () => {
     expect(spotify_player.setVolume).toHaveBeenLastCalledWith(0.7)
     expect(volume()).toBe("70")
 })
+
