@@ -1,4 +1,4 @@
-import React, {useState, useEffect} from 'react'
+import React from 'react'
 import { useDataLayerValue } from '../state/DataLayer'
 import Header from '../layout/Header'
 import ArtistsContainer from "./ArtistsContainer";
@@ -51,14 +51,9 @@ const startSongPlayback = (song, token, player_id, spotify_player, volume) =>{
 export default function Search() {
 
 
-    const [{token, player_id, spotify_player, volume}, dispatch] = useDataLayerValue()
-    const [query, setQuery] = useState('');
-    // the search whose results are on screen
-    const [shownQuery, setShownQuery] = useState('');
-    const [artists, setArtists] = useState([])
-    const [selectedArtist, setSelectedArtist] = useState(null)
-    const [tracks, setTracks] = useState([])
-    const [artistsTracks, setArtistsTracks] = useState([])
+    const [{token, player_id, spotify_player, volume, search}, dispatch] = useDataLayerValue()
+    // kept in the data layer, so they are still there when coming back to this page
+    const {query, shownQuery, artists, tracks, selectedArtist} = search
     const selectTrack = (trackObj) => {
         const tracksTranformed = {
             track:trackObj
@@ -72,8 +67,7 @@ export default function Search() {
       };
 
     const handleArtistSelected = (artist) =>{
-        setSelectedArtist(artist)
-        setArtistsTracks([])
+        dispatch({type: "SELECT_SEARCH_ARTIST", artist})
         const url = new URL(`https://api.spotify.com/v1/artists/${artist?.id}/albums`)
         url.searchParams.append("limit", 5);
         fetch(url,{
@@ -83,16 +77,15 @@ export default function Search() {
             },
         }).then(res => res.json()).then(data => {
             const albumTracksPromises = data?.items?.map(album=>getAlbumsTracks(album))
-            Promise.all(albumTracksPromises).then(albumsTracks => {
-                albumsTracks.map(singleAlbum => artistsTracks.push.apply(artistsTracks, singleAlbum))
+            return Promise.all(albumTracksPromises).then(albumsTracks => {
                 const tracksTranformed  = {
                     tracks : {
-                        items : artistsTracks
+                        items : albumsTracks.flat()
                     }
                 }
-                setTracks(tracksTranformed)
+                dispatch({type: "SET_ARTIST_TRACKS", artist, tracks: tracksTranformed})
             })
-            })
+        }).catch(console.error)
     }
 
     const getAlbumsTracks=(album)=>{
@@ -120,23 +113,23 @@ export default function Search() {
 
     }
 
-    useEffect(()=>{
-        if (!query) return;
-        let outdated = false;
-        Promise.all(searchQueryHandler(query, token)).then(([artists, tracks]) => {
-            // something else may have been searched in the meantime
-            if (outdated) return;
-            setArtists(artists?.artists?.items)
-            setTracks(tracks)
-            setShownQuery(query)
+    // searching from here, not from an effect, so coming back to the page doesn't search again
+    const handleSearch = (text) => {
+        if (!text) return;
+        dispatch({type: "SEARCH", query: text})
+        Promise.all(searchQueryHandler(text, token)).then(([artists, tracks]) => {
+            dispatch({
+                type: "SET_SEARCH_RESULTS",
+                query: text,
+                artists: artists?.artists?.items,
+                tracks
+            })
         }).catch(console.error);
-        return () => {
-            outdated = true;
-        };
-    }, [query, token])
+    }
+
     return (
         <div className="search">
-            <Header onSearch={text => text && setQuery(text)} centered={!query}/>
+            <Header onSearch={handleSearch} centered={!query} defaultValue={query}/>
 
             {/* the key makes the results of every new search fade in */}
             {shownQuery && <div className="search_results" key={shownQuery}>
