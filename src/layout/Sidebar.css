@@ -70,8 +70,10 @@
         transform: scale(1.1);
     }
 }
-.sidebar_single_playlist_selected .playlist_card{
+/* inside the sleeve, so it lines up with the sleeve edge */
+.sidebar_single_playlist_selected .playlist_card_sleeve{
     outline: 2px solid var(--color-secondary);
+    outline-offset: -2px;
 }
 
 /* a strip of records you swipe sideways, above the page */

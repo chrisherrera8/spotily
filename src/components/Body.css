@@ -38,6 +38,11 @@
     display: none;
 }
 
+/* with no name on it, keep the sleeve tall enough to read as a sleeve */
+.body_info .playlist_card_sleeve {
+    padding-top: calc(var(--vinyl-size) * 0.3);
+}
+
 .body_song {
     display: flex;
     align-items: center;
