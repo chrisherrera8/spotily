@@ -12,6 +12,8 @@ export default function Lyrics({isExpanded}) {
     const [songLyrics, setLyrics] = useState("No Lyircs")
     const [syncedLyrics, setSyncedLyrics] = useState([])
     const [position, setPosition] = useState(-1) // milliseconds, -1 until the player is on this song
+    // the line clicked, until the player has skipped there
+    const [seekTo, setSeekTo] = useState(null)
     const lyricsRef = useRef(null)
     const [isLoading, setLoading] = useState(false);
 
@@ -71,7 +73,14 @@ export default function Lyrics({isExpanded}) {
         }
     }, [isExpanded, isPlaying, spotify_player, trackSelected])
 
-    const currentLine = syncedLyrics.findLastIndex(line => line.timeMs <= position);
+    const seek = async ms => {
+        setSeekTo(ms)
+        await spotify_player.seek(ms)
+        setPosition(ms)
+        setSeekTo(null)
+    }
+
+    const currentLine = syncedLyrics.findLastIndex(line => line.timeMs <= (seekTo ?? position));
 
     useLayoutEffect(()=>{
         if(currentLine === -1) return;
@@ -97,7 +106,9 @@ export default function Lyrics({isExpanded}) {
                 <CircularProgress color="inherit"/>
             : syncedLyrics.length > 0 ?
                 syncedLyrics.map((line, i)=>(
-                    <p key={i} className="synced_line" aria-current={i === currentLine}>{line.text}</p>
+                    <p key={i} className="synced_line" aria-current={i === currentLine}>
+                        <button onClick={()=>seek(line.timeMs)}>{line.text}</button>
+                    </p>
                 ))
             :
                 formatString(songLyrics, 7).map(piece=>(
