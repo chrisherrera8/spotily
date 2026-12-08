@@ -291,6 +291,63 @@ test("shows all of the artist's albums, from every page", async () => {
     expect(albumCard("21")).not.toBeNull()
 })
 
+test("a search selects the first artist and shows their albums, with the search's songs", async () => {
+    app()
+
+    search("singers")
+
+    await screen.findByText("Hello")
+    expect(artistCard("Adele").className).toContain("selected")
+    expect(albumCard("21")).not.toBeNull()
+    expect(albumCard("25")).not.toBeNull()
+    expect(screen.queryByText("Hello")).not.toBeNull()
+    expect(screen.queryByText("Songs")).not.toBeNull()
+})
+
+test("a new search replaces the albums with its first artist's", async () => {
+    app()
+    search("adele")
+    await findAlbumCard("21")
+
+    search("queen")
+
+    await screen.findByText("Bohemian Rhapsody")
+    expect(albumCard("A Night at the Opera")).not.toBeNull()
+    expect(albumCard("25")).toBeNull()
+    expect(albumCard("21")).toBeNull()
+    expect(screen.queryByText("Bohemian Rhapsody")).not.toBeNull()
+    expect(screen.queryByText("Hello")).toBeNull()
+})
+
+test("a new search changes the artists first, and the songs only after its first artist's albums", async () => {
+    queenAlbumsResponse = new Promise(() => {})
+    app()
+    search("adele")
+    await screen.findByText("Hello")
+
+    search("queen")
+
+    await waitFor(() => expect(pathsRequested()).toContain("/v1/artists/queen/albums"))
+    expect(artistCard("Queen")).not.toBeNull()
+    expect(artistCard("Adele")).toBeNull()
+    expect(albumCard("25")).not.toBeNull()
+    expect(screen.queryByText("Hello")).not.toBeNull()
+    expect(screen.queryByText("Bohemian Rhapsody")).toBeNull()
+})
+
+test("clicking the artist the search selected shows their popular songs without asking for the albums again", async () => {
+    app()
+    search("adele")
+    await findAlbumCard("21")
+    const adeleCard = artistCard("Adele")
+
+    fireEvent.click(adeleCard)
+
+    await screen.findByText("Skyfall")
+    expect(screen.queryByText("Popular songs")).not.toBeNull()
+    expect(pathsRequested().filter(path => path === "/v1/artists/adele/albums")).toHaveLength(2)
+})
+
 test("keeps the last artist's albums on screen while the new artist's load", async () => {
     queenAlbumsResponse = new Promise(() => {})
     app()
@@ -449,7 +506,8 @@ test("keeps the page on screen when Spotify keeps refusing", async () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
     app()
     search("adele")
-    const adeleCard = await findArtistCard("Adele")
+    await screen.findByText("Hello")
+    const adeleCard = artistCard("Adele")
 
     fireEvent.click(adeleCard)
 

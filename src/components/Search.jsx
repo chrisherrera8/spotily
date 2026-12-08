@@ -55,7 +55,7 @@ export default function Search() {
 
     const [{token, player_id, spotify_player, volume, search}, dispatch] = useDataLayerValue()
     // kept in the data layer, so they are still there when coming back to this page
-    const {query, shownQuery, artists, tracks, selectedArtist, albums, albumsArtist, selectedAlbum} = search
+    const {query, shownQuery, artists, tracks, selectedArtist, albums, albumsArtist, selectedAlbum, tracksArtist} = search
     const hasAlbums = albums.length > 0
     // the last albums stay on screen while the row closes
     const [closingAlbums, setClosingAlbums] = useState({albums, albumsArtist})
@@ -76,21 +76,27 @@ export default function Search() {
     // the id gives the songs new cards, so they flip in
     const songList = (id, items) => ({id, tracks: {items}})
 
-    const handleArtistSelected = (artist) =>{
-        dispatch({type: "SELECT_SEARCH_ARTIST", artist})
-        const albumsShown = getArtistAlbums(artist, token)
+    // resolves once the albums have turned over, so the songs can turn after them
+    // the albums wait for `after` before turning over
+    const showAlbums = (artist, after = Promise.resolve()) => {
+        // the artist the search selected already has their albums on screen
+        if (artist === albumsArtist) return Promise.resolve()
+        const albumsLoaded = getArtistAlbums(artist, token)
             .catch(error => {
                 console.error(error)
                 // so the last artist's albums don't stay
                 return []
             })
-            .then(albums => {
+        return Promise.all([albumsLoaded, after])
+            .then(([albums]) => {
                 dispatch({type: "SET_ARTIST_ALBUMS", artist, albums})
-                return albums
+                return wait(albums.length > 0 && !reduceMotion ? CARDS_FLIP : 0)
             })
-        // the songs turn over after the albums, not at the same time
-        const albumsFlipped = albumsShown.then(albums => wait(albums.length > 0 && !reduceMotion ? CARDS_FLIP : 0))
-        Promise.all([getTopTracks(artist, token), albumsFlipped])
+    }
+
+    const handleArtistSelected = (artist) =>{
+        dispatch({type: "SELECT_SEARCH_ARTIST", artist})
+        Promise.all([getTopTracks(artist, token), showAlbums(artist)])
             .then(([tracks]) => dispatch({type: "SET_ARTIST_TRACKS", artist, tracks: songList(`${artist.id} top`, tracks)}))
             .catch(console.error)
     }
@@ -108,12 +114,20 @@ export default function Search() {
         if (!text) return;
         dispatch({type: "SEARCH", query: text})
         Promise.all(searchQueryHandler(text, token)).then(([artists, tracks]) => {
-            dispatch({
-                type: "SET_SEARCH_RESULTS",
+            const foundArtists = artists?.artists?.items ?? []
+            const firstArtist = foundArtists[0] ?? null
+            dispatch({type: "SET_SEARCH_RESULTS", query: text, artists: foundArtists})
+            // the artists turn over first, then the albums, then the songs;
+            // the first results wait for the search box to move up, and turn in instead of over
+            const artistsTurned = wait(reduceMotion ? 0 : shownQuery ? CARDS_FLIP : RESULTS_DELAY + CARDS_FLIP / 2)
+            // the search selects the first artist, so their albums show
+            const albumsTurned = firstArtist ? showAlbums(firstArtist, artistsTurned) : artistsTurned
+            return albumsTurned.then(() => dispatch({
+                type: "SET_SEARCH_TRACKS",
                 query: text,
-                artists: artists?.artists?.items,
-                tracks
-            })
+                artist: firstArtist,
+                tracks: songList(`search ${text}`, tracks?.tracks?.items ?? [])
+            }))
         }).catch(console.error);
     }
 
@@ -121,12 +135,13 @@ export default function Search() {
         <div className="search">
             <Header onSearch={handleSearch} centered={!query} defaultValue={query}/>
 
-            {/* the key makes the results of every new search turn into place */}
-            {shownQuery && <div className="search_results" key={shownQuery}>
+            {/* the results of a new search turn over the ones on screen */}
+            {shownQuery && <div className="search_results">
                 <ArtistsContainer
                     artists={artists}
                     handleArtistSelection={handleArtistSelected}
                     isSelected={artist => artist === selectedArtist}
+                    flipKey={shownQuery}
                     flipIn={RESULTS_DELAY}
                 >
                     <h1>Artists</h1>
@@ -152,8 +167,8 @@ export default function Search() {
                     </ArtistsContainer>
                 </Collapse>
 
-                <SongsBody data = {tracks} selectTrack = {selectTrack} flipIn={RESULTS_DELAY}>
-                    <h1>{selectedAlbum?.name ?? (selectedArtist ? "Popular songs" : "Songs")}</h1>
+                <SongsBody data = {tracks} selectTrack = {selectTrack}>
+                    <h1>{selectedAlbum?.name ?? (tracksArtist ? "Popular songs" : "Songs")}</h1>
                 </SongsBody>
             </div>}
         </div>
