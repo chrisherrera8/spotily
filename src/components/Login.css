@@ -21,6 +21,15 @@
    (the logo is about twice as wide as tall) */
 .login_logo {
     width: min(65vw, 75dvh, 760px);
+    /* comes down from above, fading in, when the page opens */
+    animation: login_logo_in 0.9s ease-out 0.15s both;
+}
+
+@keyframes login_logo_in {
+    from {
+        opacity: 0;
+        translate: 0 -40px;
+    }
 }
 
 @media (max-width: 700px){
@@ -57,14 +66,10 @@
 .login > button:active {
     transform: translateY(0) scale(0.98);
 }
-/* hidden until DrawnLogo says the logo is written (Login adds .login_button_shown), then
-   rises in. Uses `translate`, not `transform`, so it doesn't fight the hover lift */
-.login > button:not(.login_button_shown) {
-    visibility: hidden;
-}
-
-.login > button.login_button_shown {
-    animation: login_button_in 0.6s ease-out both;
+/* rises in once the logo has come down. Uses `translate`, not `transform`, so it doesn't
+   fight the hover lift */
+.login > button {
+    animation: login_button_in 0.6s ease-out 0.9s both;
 }
 
 @keyframes login_button_in {
@@ -84,19 +89,13 @@
     text-transform: uppercase;
     text-align: center;
     color: rgba(207, 250, 254, 0.8);
-}
-
-.login_tagline:not(.login_tagline_shown) {
-    visibility: hidden;
-}
-
-.login_tagline_shown {
-    animation: login_button_in 0.6s ease-out both;
+    animation: login_button_in 0.6s ease-out 0.9s both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .login > button.login_button_shown,
-    .login_tagline_shown {
+    .login_logo,
+    .login > button,
+    .login_tagline {
         animation: none;
     }
 }
