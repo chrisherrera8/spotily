@@ -151,9 +151,8 @@
     align-items: center;
 }
 
-.volume_icon{
+.player_card .volume_button{
     color: rgb(212, 212, 212);
-    cursor: pointer;
 }
 
 /* above the icon, with a see-through gap the pointer can cross without closing it */

@@ -69,3 +69,47 @@ test("turns the volume down with the arrow keys", () => {
     expect(spotify_player.setVolume).toHaveBeenCalledWith(0.95)
     expect(volume()).toBe("95")
 })
+
+test("mutes the music when the volume button is clicked", () => {
+    render(app())
+    const button = screen.getByRole("button", {name: "Mute"})
+
+    fireEvent.click(button)
+
+    expect(spotify_player.setVolume).toHaveBeenCalledWith(0)
+    expect(volume()).toBe("0")
+    expect(screen.queryByRole("button", {name: "Unmute"})).not.toBeNull()
+})
+
+test("unmutes back to the volume it had before muting", () => {
+    render(app())
+    const triangle = screen.getByRole("slider", {name: "Volume"})
+    fireEvent.pointerDown(triangle, {clientY: 40})
+    fireEvent.pointerUp(triangle, {clientY: 40})
+    const mute = screen.getByRole("button", {name: "Mute"})
+    fireEvent.click(mute)
+    const unmute = screen.getByRole("button", {name: "Unmute"})
+
+    fireEvent.click(unmute)
+
+    expect(spotify_player.setVolume).toHaveBeenLastCalledWith(0.6)
+    expect(volume()).toBe("60")
+    expect(screen.queryByRole("button", {name: "Mute"})).not.toBeNull()
+})
+
+test("unmutes to the volume from before it was dragged down to silence", () => {
+    render(app())
+    const triangle = screen.getByRole("slider", {name: "Volume"})
+    fireEvent.pointerDown(triangle, {clientY: 30})
+    fireEvent.pointerUp(triangle, {clientY: 30})
+    fireEvent.pointerDown(triangle, {clientY: 70})
+    fireEvent.pointerMove(triangle, {clientY: 90})
+    fireEvent.pointerMove(triangle, {clientY: 110})
+    fireEvent.pointerUp(triangle, {clientY: 110})
+    const unmute = screen.getByRole("button", {name: "Unmute"})
+
+    fireEvent.click(unmute)
+
+    expect(spotify_player.setVolume).toHaveBeenLastCalledWith(0.7)
+    expect(volume()).toBe("70")
+})
