@@ -4,6 +4,7 @@ import Header from '../layout/Header'
 import ArtistsContainer from "./ArtistsContainer";
 import SongsBody from './SongsBody'
 import { spotifyFetch } from '../utils/spotifyFetch'
+import { getAlbumTracks, getArtistAlbums, getTopTracks } from '../utils/spotifyCatalog'
 
 import './Search.css'
 
@@ -45,7 +46,7 @@ export default function Search() {
 
     const [{token, player_id, spotify_player, volume, search}, dispatch] = useDataLayerValue()
     // kept in the data layer, so they are still there when coming back to this page
-    const {query, shownQuery, artists, tracks, selectedArtist} = search
+    const {query, shownQuery, artists, tracks, selectedArtist, albums, selectedAlbum} = search
     const selectTrack = (trackObj) => {
         const tracksTranformed = {
             track:trackObj
@@ -58,27 +59,26 @@ export default function Search() {
         startSongPlayback(trackObj, token, player_id, spotify_player, volume);
       };
 
+    // the id gives the songs new cards, so they flip in
+    const songList = (id, items) => ({id, tracks: {items}})
+
     const handleArtistSelected = (artist) =>{
         dispatch({type: "SELECT_SEARCH_ARTIST", artist})
-        const url = new URL(`https://api.spotify.com/v1/artists/${artist?.id}/albums`)
-        url.searchParams.append("limit", 5);
-        spotifyFetch(url, token).then(albums =>
-            Promise.all(albums.items.map(getAlbumTracks))
-        ).then(albumsTracks => {
-            const tracksTranformed  = {
-                tracks : {
-                    items : albumsTracks.flat()
-                }
-            }
-            dispatch({type: "SET_ARTIST_TRACKS", artist, tracks: tracksTranformed})
-        }).catch(console.error)
+        getArtistAlbums(artist, token)
+            .then(albums => dispatch({type: "SET_ARTIST_ALBUMS", artist, albums}))
+            .catch(console.error)
+        getTopTracks(artist, token)
+            .then(tracks => dispatch({type: "SET_ARTIST_TRACKS", artist, tracks: songList(`${artist.id} top`, tracks)}))
+            .catch(console.error)
     }
 
-    // an album's tracks come without the album, which has the cover; we already have it,
-    // so add it here instead of asking Spotify for every track (that many requests gets a 429)
-    const getAlbumTracks = (album) =>
-        spotifyFetch(`https://api.spotify.com/v1/albums/${album.id}/tracks`, token)
-            .then(data => data.items.map(track => ({...track, album})))
+    // the only way to see more of an artist's songs than their most popular ones
+    const handleAlbumSelected = (album) =>{
+        dispatch({type: "SELECT_SEARCH_ALBUM", album})
+        getAlbumTracks(album, token)
+            .then(tracks => dispatch({type: "SET_ALBUM_TRACKS", album, tracks: songList(album.id, tracks)}))
+            .catch(console.error)
+    }
 
     // searching from here, not from an effect, so coming back to the page doesn't search again
     const handleSearch = (text) => {
@@ -108,7 +108,19 @@ export default function Search() {
                     <h1>Artists</h1>
                 </ArtistsContainer>
 
-                <SongsBody data = {tracks} selectTrack = {selectTrack}><h1>Songs</h1></SongsBody>
+                <ArtistsContainer
+                    artists={albums}
+                    handleArtistSelection={handleAlbumSelected}
+                    isSelected={album => album === selectedAlbum}
+                    flipKey={selectedArtist?.id}
+                    isAlbum
+                >
+                    <h1>Albums</h1>
+                </ArtistsContainer>
+
+                <SongsBody data = {tracks} selectTrack = {selectTrack}>
+                    <h1>{selectedAlbum?.name ?? (selectedArtist ? "Popular songs" : "Songs")}</h1>
+                </SongsBody>
             </div>}
         </div>
     )

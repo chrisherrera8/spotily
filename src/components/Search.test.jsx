@@ -7,24 +7,32 @@ import Search from './Search'
 import { DataLayer } from '../state/DataLayer'
 import { initialState, reducer } from '../state/reducer'
 import { resetSpotifyFetch } from '../utils/spotifyFetch'
+import { resetSpotifyCatalog } from '../utils/spotifyCatalog'
 
-const song = (id, name) => ({id, name, uri: `spotify:track:${id}`, artists: [{name: "Adele"}], album: {images: []}})
+const song = (id, name, by = {id: "adele", name: "Adele"}) => ({id, name, uri: `spotify:track:${id}`, artists: [by], album: {images: []}})
 const artist = (id, name) => ({id, name, images: []})
 
 const adele = artist("adele", "Adele")
 const hello = song("hello", "Hello")
-// an album's tracks come from Spotify without the album
-const skyfall = {id: "skyfall", name: "Skyfall", uri: "spotify:track:skyfall", artists: [{name: "Adele"}]}
+const skyfall = song("skyfall", "Skyfall")
 const album25 = {id: "25", name: "25", images: []}
+const album21 = {id: "21", name: "21", images: []}
+// an album's tracks come from Spotify without the album
+const whenWeWereYoung = {id: "young", name: "When We Were Young", uri: "spotify:track:young", artists: [{id: "adele", name: "Adele"}]}
 
 const searches = {
     adele: {artists: [adele], tracks: [hello]},
     queen: {artists: [artist("queen", "Queen")], tracks: [song("bohemian", "Bohemian Rhapsody")]},
+    // searching for the artist's songs, when Spotify no longer gives top tracks
+    'artist:"Adele"': {artists: [], tracks: [skyfall, song("other", "Someone Else's Song", {id: "adele-tribute", name: "Adele Tribute"})]},
 }
 
 // each search's answer, as a promise so a test can delay it
 let searchResponses
+let topTracksResponse
 let fetchMock
+// paths Spotify refuses, with the status it answers
+let refused
 // how many more times each path answers 429 Too Many Requests
 let rateLimited
 
@@ -39,8 +47,12 @@ const respond = (url) => {
         return searchResponses[query].then(({artists, tracks}) =>
             searchParams.get("type") === "artist" ? {artists: {items: artists}} : {tracks: {items: tracks}})
     }
-    if (pathname === "/v1/artists/adele/albums") return Promise.resolve({items: [album25]})
-    if (pathname === "/v1/albums/25/tracks") return Promise.resolve({items: [skyfall]})
+    // the albums come in two pages
+    if (pathname === "/v1/artists/adele/albums" && !searchParams.get("offset"))
+        return Promise.resolve({items: [album25], next: "https://api.spotify.com/v1/artists/adele/albums?offset=1"})
+    if (pathname === "/v1/artists/adele/albums") return Promise.resolve({items: [album21], next: null})
+    if (pathname === "/v1/artists/adele/top-tracks") return topTracksResponse
+    if (pathname === "/v1/albums/25/tracks") return Promise.resolve({items: [whenWeWereYoung], next: null})
     return Promise.reject(new Error(`unexpected ${url}`))
 }
 
@@ -57,6 +69,12 @@ const app = () => render(
 
 // the song rows show the artist's name too
 const artistCard = (name) => screen.queryAllByText(name).find(el => el.closest(".single_artist_container"))?.parentElement ?? null
+const albumCard = (name) => screen.queryAllByText(name).find(el => el.closest(".album"))?.parentElement ?? null
+const findAlbumCard = (name) => waitFor(() => {
+    const card = albumCard(name)
+    if (!card) throw new Error(`no album card for ${name}`)
+    return card
+})
 const findArtistCard = (name) => waitFor(() => {
     const card = artistCard(name)
     if (!card) throw new Error(`no artist card for ${name}`)
@@ -82,11 +100,23 @@ beforeEach(() => {
     searchResponses = {
         adele: Promise.resolve(searches.adele),
         queen: Promise.resolve(searches.queen),
+        'artist:"Adele"': Promise.resolve(searches['artist:"Adele"']),
     }
+    topTracksResponse = Promise.resolve({tracks: [skyfall]})
     rateLimited = {}
+    refused = {}
     resetSpotifyFetch()
+    resetSpotifyCatalog()
     fetchMock = vi.fn(url => {
         const {pathname} = new URL(url)
+        if (refused[pathname]) {
+            return Promise.resolve({
+                ok: false,
+                status: refused[pathname],
+                headers: new Headers(),
+                json: () => Promise.resolve({error: {status: refused[pathname], message: "Forbidden"}}),
+            })
+        }
         if (rateLimited[pathname] > 0) {
             rateLimited[pathname]--
             return Promise.resolve({
@@ -227,8 +257,107 @@ test("ignores results of an older search that arrive late", async () => {
     expect(screen.queryByText("Bohemian Rhapsody")).not.toBeNull()
 })
 
-test("shows an artist's songs after Spotify asks to slow down", async () => {
-    rateLimited["/v1/albums/25/tracks"] = 1
+const waitForAdeleAndSelect = async () => {
+    app()
+    search("adele")
+    const adeleCard = await findArtistCard("Adele")
+    fireEvent.click(adeleCard)
+}
+
+test("shows all of the artist's albums, from every page", async () => {
+    app()
+    search("adele")
+    const adeleCard = await findArtistCard("Adele")
+
+    fireEvent.click(adeleCard)
+
+    await findAlbumCard("21")
+    expect(albumCard("25")).not.toBeNull()
+    expect(albumCard("21")).not.toBeNull()
+})
+
+test("shows the artist's 10 most popular songs instead of the search's", async () => {
+    const popular = Array.from({length: 11}, (_, i) => song(`top${i + 1}`, `Top song ${i + 1}`))
+    topTracksResponse = Promise.resolve({tracks: popular})
+    app()
+    search("adele")
+    const adeleCard = await findArtistCard("Adele")
+
+    fireEvent.click(adeleCard)
+
+    await screen.findByText("Top song 1")
+    expect(screen.queryByText("Top song 10")).not.toBeNull()
+    expect(screen.queryByText("Top song 11")).toBeNull()
+    expect(screen.queryByText("Hello")).toBeNull()
+})
+
+test("doesn't ask for an album's songs until it is clicked", async () => {
+    app()
+    search("adele")
+    const adeleCard = await findArtistCard("Adele")
+
+    fireEvent.click(adeleCard)
+
+    await findAlbumCard("21")
+    await screen.findByText("Skyfall")
+    expect(pathsRequested().filter(path => path.startsWith("/v1/albums"))).toEqual([])
+})
+
+test("clicking an album shows its songs instead of the popular ones", async () => {
+    await waitForAdeleAndSelect()
+    const card = await findAlbumCard("25")
+    await screen.findByText("Skyfall")
+
+    fireEvent.click(card)
+
+    await screen.findByText("When We Were Young")
+    expect(screen.queryByText("When We Were Young")).not.toBeNull()
+    expect(screen.queryByText("Skyfall")).toBeNull()
+    expect(albumCard("25").className).toContain("selected")
+})
+
+test("keeps the album's songs when the popular songs arrive late", async () => {
+    let sendTopTracks
+    topTracksResponse = new Promise(resolve => { sendTopTracks = resolve })
+    await waitForAdeleAndSelect()
+    const card = await findAlbumCard("25")
+    fireEvent.click(card)
+    await screen.findByText("When We Were Young")
+
+    await act(async () => sendTopTracks({tracks: [skyfall]}))
+
+    await waitFor(() => expect(screen.queryByText("Skyfall")).toBeNull())
+    expect(screen.queryByText("When We Were Young")).not.toBeNull()
+})
+
+test("finds the popular songs by searching when Spotify has removed top tracks", async () => {
+    refused["/v1/artists/adele/top-tracks"] = 403
+    app()
+    search("adele")
+    const adeleCard = await findArtistCard("Adele")
+
+    fireEvent.click(adeleCard)
+
+    await screen.findByText("Skyfall")
+    expect(screen.queryByText("Skyfall")).not.toBeNull()
+    expect(screen.queryByText("Someone Else's Song")).toBeNull()
+    expect(screen.queryByText("Hello")).toBeNull()
+})
+
+test("stops asking for top tracks once Spotify says they are removed", async () => {
+    refused["/v1/artists/adele/top-tracks"] = 404
+    await waitForAdeleAndSelect()
+    await screen.findByText("Skyfall")
+    const adeleCard = artistCard("Adele")
+
+    fireEvent.click(adeleCard)
+
+    await waitFor(() => expect(searchesSent()).toBe(4))
+    expect(pathsRequested().filter(path => path.endsWith("/top-tracks")).length).toBe(1)
+})
+
+test("shows the popular songs after Spotify asks to slow down", async () => {
+    rateLimited["/v1/artists/adele/top-tracks"] = 1
     app()
     search("adele")
     const adeleCard = await findArtistCard("Adele")
@@ -241,7 +370,7 @@ test("shows an artist's songs after Spotify asks to slow down", async () => {
 })
 
 test("keeps the page on screen when Spotify keeps refusing", async () => {
-    rateLimited["/v1/albums/25/tracks"] = Infinity
+    rateLimited["/v1/artists/adele/top-tracks"] = Infinity
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
     app()
     search("adele")
@@ -253,17 +382,4 @@ test("keeps the page on screen when Spotify keeps refusing", async () => {
     expect(screen.queryByText("Hello")).not.toBeNull()
     expect(artistCard("Adele").className).toContain("selected")
     expect(screen.queryByText("Skyfall")).toBeNull()
-})
-
-test("asks for each album's tracks once, not for every song", async () => {
-    app()
-    search("adele")
-    const adeleCard = await findArtistCard("Adele")
-
-    fireEvent.click(adeleCard)
-
-    await screen.findByText("Skyfall")
-    expect(screen.queryByText("Skyfall")).not.toBeNull()
-    expect(pathsRequested().filter(path => !path.startsWith("/v1/search")))
-        .toEqual(["/v1/artists/adele/albums", "/v1/albums/25/tracks"])
 })

@@ -59,3 +59,67 @@ test("ignores songs of an artist that is no longer selected", () => {
 
     expect(next).toBe(state)
 })
+
+const album25 = {id: "25", name: "25"}
+const album21 = {id: "21", name: "21"}
+const songs = (id) => ({id, tracks: {items: [{id}]}})
+const artistSelected = () => reducer(withResults("adele", {artists: [adele, queen], tracks: results.tracks}), {type: "SELECT_SEARCH_ARTIST", artist: adele})
+const withAlbums = () => reducer(artistSelected(), {type: "SET_ARTIST_ALBUMS", artist: adele, albums: [album25, album21]})
+
+test("shows the albums of the selected artist", () => {
+    const state = artistSelected()
+
+    const next = reducer(state, {type: "SET_ARTIST_ALBUMS", artist: adele, albums: [album25, album21]})
+
+    expect(next.search.albums).toEqual([album25, album21])
+})
+
+test("ignores albums of an artist that is no longer selected", () => {
+    const state = reducer(artistSelected(), {type: "SELECT_SEARCH_ARTIST", artist: queen})
+
+    const next = reducer(state, {type: "SET_ARTIST_ALBUMS", artist: adele, albums: [album25]})
+
+    expect(next).toBe(state)
+})
+
+test("selecting another artist clears the albums and the selected album", () => {
+    const state = reducer(withAlbums(), {type: "SELECT_SEARCH_ALBUM", album: album25})
+
+    const next = reducer(state, {type: "SELECT_SEARCH_ARTIST", artist: queen})
+
+    expect(next.search).toMatchObject({selectedArtist: queen, albums: [], selectedAlbum: null})
+})
+
+test("a new search's results clear the albums", () => {
+    let state = reducer(withAlbums(), {type: "SELECT_SEARCH_ALBUM", album: album25})
+    state = reducer(state, {type: "SEARCH", query: "queen"})
+
+    const next = reducer(state, {type: "SET_SEARCH_RESULTS", query: "queen", artists: [queen], tracks: results.tracks})
+
+    expect(next.search).toMatchObject({albums: [], selectedAlbum: null})
+})
+
+test("shows the songs of the selected album", () => {
+    const state = reducer(withAlbums(), {type: "SELECT_SEARCH_ALBUM", album: album25})
+
+    const next = reducer(state, {type: "SET_ALBUM_TRACKS", album: album25, tracks: songs("hello")})
+
+    expect(next.search).toMatchObject({selectedAlbum: album25, tracks: songs("hello")})
+})
+
+test("ignores songs of an album that is no longer selected", () => {
+    let state = reducer(withAlbums(), {type: "SELECT_SEARCH_ALBUM", album: album25})
+    state = reducer(state, {type: "SELECT_SEARCH_ALBUM", album: album21})
+
+    const next = reducer(state, {type: "SET_ALBUM_TRACKS", album: album25, tracks: songs("hello")})
+
+    expect(next).toBe(state)
+})
+
+test("ignores popular songs that arrive after an album was selected", () => {
+    const state = reducer(withAlbums(), {type: "SELECT_SEARCH_ALBUM", album: album25})
+
+    const next = reducer(state, {type: "SET_ARTIST_TRACKS", artist: adele, tracks: songs("skyfall")})
+
+    expect(next).toBe(state)
+})

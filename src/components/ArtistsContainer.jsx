@@ -5,7 +5,8 @@ import {IconButton} from "@material-ui/core"
 import CardFlip from "./CardFlip"
 import "./ArtistsContainer.css"
 
-export default function ArtistsContainer({artists, handleArtistSelection, isSelected, flipKey, children}) {
+// also shows albums: square covers instead of round pictures
+export default function ArtistsContainer({artists, handleArtistSelection, isSelected, flipKey, isAlbum = false, children}) {
     const listRef = useRef(null);
     const [canScrollLeft, setCanScrollLeft] = useState(false);
     const [canScrollRight, setCanScrollRight] = useState(false);
@@ -45,9 +46,10 @@ export default function ArtistsContainer({artists, handleArtistSelection, isSele
         <CardFlip className="artists_container" flipKey={flipKey} listRef={listRef} onScroll={updateArrows}>
             {artists && artists.map(artist => {
             return (<div key={artist.id} 
-                className={`single_artist_container ${isSelected(artist) ? "selected" : ""}`} 
+                className={`single_artist_container ${isAlbum ? "album" : ""} ${isSelected(artist) ? "selected" : ""}`}
                 onClick={()=>handleArtistSelection(artist)}>
-                <img src={artist?.images[2]?.url} alt=""/>
+                {/* an album's smallest cover is too small for the card */}
+                <img src={artist?.images?.[isAlbum ? 1 : 2]?.url} alt=""/>
                 <p>{artist.name}</p>
             </div>)
         })}

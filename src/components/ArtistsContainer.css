@@ -80,3 +80,6 @@
     font-size: small;
 
 }
+.single_artist_container.album img{
+    border-radius: 6px;
+}
