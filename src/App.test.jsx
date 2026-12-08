@@ -113,6 +113,14 @@ const sidebarRecord = (name) => sidebarPlaylist(name).querySelector(".vinyl_reco
 const layOutOnScreen = () => vi.spyOn(Element.prototype, "getBoundingClientRect")
     .mockImplementation(() => new DOMRect(0, 0, 100, 100))
 
+// like layOutOnScreen, but the playlist's record in the sidebar is scrolled up out of the list's sight
+const scrollOutOfSight = (name) => {
+    const record = sidebarRecord(name)
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function () {
+        return this === record ? new DOMRect(0, -500, 100, 100) : new DOMRect(0, 0, 100, 100)
+    })
+}
+
 // the record flights started, which a test lands when it chooses
 let flights
 
@@ -396,6 +404,31 @@ test("both records fly through places on the page", async () => {
     const keyframes = flights.flatMap(flight => flight.keyframes)
     expect(flights).toHaveLength(2)
     expect(keyframes.filter(frame => /NaN/.test(frame.transform + frame.clipPath))).toEqual([])
+})
+
+test("the last playlist's record fades out on its way back when its sleeve is scrolled out of sight", async () => {
+    await openHomeAndWait()
+    scrollOutOfSight("Road Trip")
+    flyRecords()
+
+    fireEvent.click(sidebarPlaylist("Gym"))
+
+    const [flyingBack] = flights
+    expect(flights).toHaveLength(2)
+    expect(flyingBack.keyframes[0].opacity).toBe(1)
+    expect(flyingBack.keyframes.at(-1).opacity).toBe(0)
+})
+
+test("the last playlist's record doesn't fade on its way back to a sleeve in sight", async () => {
+    await openHomeAndWait()
+    layOutOnScreen()
+    flyRecords()
+
+    fireEvent.click(sidebarPlaylist("Gym"))
+
+    const [flyingBack] = flights
+    expect(flights).toHaveLength(2)
+    expect(flyingBack.keyframes.every(frame => frame.opacity === 1)).toBe(true)
 })
 
 test("once both records have landed, the last one shows in its sleeve and the clicked one at the top", async () => {

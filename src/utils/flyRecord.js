@@ -9,6 +9,8 @@ const SLEEVE_PART = 0.25
 const JUMP = 0.3
 const MIN_JUMP = 40
 const MAX_JUMP = 140
+// the last part of the flight a record fades out over, going toward a sleeve that is scrolled out of sight
+const FADE_PART = 0.25
 // how many points the arc is drawn through
 const ARC_POINTS = 32
 
@@ -40,12 +42,39 @@ const hiddenBelow = (record) => {
     return Math.max(0, box.bottom - showingTo)
 }
 
+// the part of the screen the record's list shows: the list scrolls up and down,
+// and on phones the sidebar around it scrolls sideways
+const shownArea = (record) => {
+    const area = {left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight}
+    for (const scroller of [record.closest(".sidebar_playlists"), record.closest(".sidebar")]) {
+        if (!scroller) continue
+        const box = scroller.getBoundingClientRect()
+        area.left = Math.max(area.left, box.left)
+        area.top = Math.max(area.top, box.top)
+        area.right = Math.min(area.right, box.right)
+        area.bottom = Math.min(area.bottom, box.bottom)
+    }
+    return area
+}
+
+// whether the record is laid out at all, and not hidden away like on the search page
+const isLaidOut = (record) => record.getBoundingClientRect().width > 0
+
 const isOnScreen = (record) => {
     const box = record.getBoundingClientRect()
-    const list = record.closest(".sidebar_playlists") ?? document.documentElement
-    const area = list.getBoundingClientRect()
+    const area = shownArea(record)
     return box.width > 0 && box.right > area.left && box.left < area.right
         && box.bottom > area.top && box.top < area.bottom
+}
+
+// for a record scrolled out of sight: the same size, at the edge of the list nearest it, half past that edge
+const edgeToward = (record) => {
+    const box = boxOf(record)
+    const area = shownArea(record)
+    const clamp = (value, low, high) => Math.min(Math.max(value, low), high)
+    const x = clamp(box.left + box.width / 2, area.left, area.right)
+    const y = clamp(box.top + box.height / 2, area.top, area.bottom)
+    return {...box, left: x - box.width / 2, top: y - box.height / 2}
 }
 
 // a copy of the record, turned as far as the record is, in a box that is moved and scaled
@@ -70,6 +99,7 @@ const copyOf = (record, size) => {
 const at = ({left, top, width}, size, hidden = 0, easing = "linear") => ({
     transform: `translate(${left}px, ${top}px) scale(${width / size})`,
     clipPath: `inset(0 0 ${hidden / width * 100}% 0)`,
+    opacity: 1,
     easing,
 })
 // where the element is, as a plain object: a DOMRect's sides are getters, which spreading it leaves out
@@ -127,10 +157,11 @@ export const landRecords = () => flights.slice().forEach(flight => flight.land()
 
 // flies a copy of the `from` record to the `to` record, hiding both until it lands;
 // a record in a sleeve comes out of it first (out), or goes back into it last (back)
+// or, when `to` is scrolled out of sight, flies toward the edge of the list nearest it and fades out there (away)
 // resolves once it has landed, even when cut short
-const fly = (from, to, {out = false, back = false} = {}) => new Promise(resolve => {
+const fly = (from, to, {out = false, back = false, away = false} = {}) => new Promise(resolve => {
     const start = boxOf(from)
-    const end = boxOf(to)
+    const end = away ? edgeToward(to) : boxOf(to)
     const size = end.width
     const startHidden = out ? hiddenBelow(from) : 0
     const endHidden = back ? hiddenBelow(to) : 0
@@ -150,7 +181,10 @@ const fly = (from, to, {out = false, back = false} = {}) => new Promise(resolve 
         {...at(point.box, size), offset: between(arcStart, arcEnd, point.at)}
     ))
     if (back) keyframes.push({...at(arcTo, size, 0, "ease-in"), offset: arcEnd})
-    keyframes.push(at(end, size, endHidden))
+    keyframes.push({...at(end, size, endHidden), offset: 1})
+    if (away) keyframes.forEach(frame => {
+        frame.opacity = Math.min(1, (1 - (frame.offset ?? 0)) / FADE_PART)
+    })
     const animation = flight.animate(keyframes, {duration: RECORD_FLIGHT, fill: "forwards"})
 
     const entry = {
@@ -168,11 +202,12 @@ const fly = (from, to, {out = false, back = false} = {}) => new Promise(resolve 
 })
 
 // the clicked record flies out of its sleeve to the top of the page,
-// and the one that was there flies back into its own sleeve, if it can be seen;
+// and the one that was there flies back into its own sleeve,
+// or, if that is scrolled out of sight, off toward it, fading out at the edge of the list;
 // resolves once the clicked record is in place
 export const swapRecords = (clicked, shown, last) => {
     landRecords()
     if (!clicked || !shown || prefersReducedMotion()) return Promise.resolve()
-    if (last && isOnScreen(last)) fly(shown, last, {back: true})
+    if (last && isLaidOut(last)) fly(shown, last, isOnScreen(last) ? {back: true} : {away: true})
     return fly(clicked, shown, {out: true})
 }
