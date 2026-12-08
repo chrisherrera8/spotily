@@ -81,6 +81,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup()
+    delete Element.prototype.animate
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
 })
@@ -119,4 +120,46 @@ test("coming back from search shows the artists right away", async () => {
 
     expect(artistCard("Adele")).not.toBeNull()
     expect(screen.queryByText("Hello")).not.toBeNull()
+})
+
+test("the page comes in once the loading screen's logo has moved up into the top bar", async () => {
+    vi.stubGlobal("matchMedia", () => ({matches: false}))
+    // jsdom can't animate, so the test says when the logo's move is done
+    const moves = []
+    Element.prototype.animate = function () {
+        const move = {cancel: () => {}, onfinish: null}
+        if (this.classList.contains("loading_logo")) moves.push(move)
+        return move
+    }
+    sendArtist()
+    app()
+    await waitFor(() => expect(moves).toHaveLength(1))
+    expect(screen.queryByText("Hello")).toBeNull()
+    expect(screen.getByAltText("Spotily").className).toBe("top_bar_logo_hidden")
+
+    moves[0].onfinish()
+
+    await screen.findByText("Hello")
+    expect(artistCard("Adele")).not.toBeNull()
+    expect(screen.getByAltText("Spotily").className).toBe("")
+    expect(loadingScreen()).toBeNull()
+})
+
+test("the bars fade out on the same loading screen, instead of a new one replacing it", async () => {
+    vi.stubGlobal("matchMedia", () => ({matches: false}))
+    const moves = []
+    Element.prototype.animate = function () {
+        const move = {cancel: () => {}, onfinish: null}
+        if (this.classList.contains("loading_logo")) moves.push(move)
+        return move
+    }
+    app()
+    await waitFor(() => expect(loadingScreen()).not.toBeNull())
+    const screenWhileLoading = loadingScreen()
+
+    sendArtist()
+
+    await waitFor(() => expect(moves).toHaveLength(1))
+    expect(loadingScreen()).toBe(screenWhileLoading)
+    expect(screenWhileLoading.className).toContain("loading_screen_leaving")
 })

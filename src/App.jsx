@@ -60,6 +60,9 @@ function App() {
   // true until we know if there is a saved login, so the login page doesn't flash on refresh,
   // and then until the home page's data has loaded, so it opens with everything in place
   const [loading, setLoading] = useState(true);
+  // once loaded, the loading screen's logo moves into the top bar, then the page comes in
+  const [logoLanded, setLogoLanded] = useState(false);
+  const topBarLogo = useRef(null);
 
   const playerCreated = useRef(false);
 
@@ -128,28 +131,28 @@ function App() {
   return (
     <Router>
       <div className="App">
-          {
-            token && loading ? <LoadingScreen/>
-            : token ? (
-              <> 
-                  <TopBar/>
-                  <MainScreen>
-                    <Sidebar/>
+          {token && !loading && <TopBar logoRef={topBarLogo} logoHidden={!logoLanded}/>}
+          {/* the same loading screen while loading and while leaving, so its bars fade out instead of vanishing;
+              after the top bar, so the top bar's logo is on the page when this one sets off */}
+          {token && !logoLanded && (
+            <LoadingScreen leaveTo={loading ? undefined : topBarLogo} onLeft={() => setLogoLanded(true)}/>
+          )}
+          {token && logoLanded && (
+            <MainScreen>
+              <Sidebar/>
 
-                    <div className="main_content">
-                      <Route exact path = "/" render={(props)=>(
-                        <PlayerBody/>)}/>  
-                      <Route path ="/search">
-                        <Search/>
-                      </Route>
+              <div className="main_content">
+                <Route exact path = "/" render={(props)=>(
+                  <PlayerBody/>)}/>  
+                <Route path ="/search">
+                  <Search/>
+                </Route>
 
-                      <PlayerCard/>
-                    </div>
-                  </MainScreen>
-                </>
-            )
-            : !loading && (<Login/>)
-          }
+                <PlayerCard/>
+              </div>
+            </MainScreen>
+          )}
+          {!token && !loading && <Login/>}
       </div>
     </Router>
   );

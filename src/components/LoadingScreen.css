@@ -8,6 +8,14 @@
     height: 100dvh;
 }
 
+/* over the top bar, while the logo moves up into it */
+.loading_screen_leaving {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+}
+
 .loading_logo {
     width: min(40vw, 360px);
     animation: loading_logo_glow 1.6s ease-in-out infinite alternate;
@@ -42,8 +50,21 @@
     to { transform: scaleY(1); }
 }
 
+.loading_screen_leaving .loading_bars {
+    opacity: 0;
+    transition: opacity .3s;
+}
+
 @media (max-width: 700px){
-    .loading_logo {
+    /* over the top bar, while the logo moves up into it */
+.loading_screen_leaving {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+}
+
+.loading_logo {
         width: 70vw;
     }
 }
