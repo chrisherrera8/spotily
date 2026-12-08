@@ -48,7 +48,8 @@
     translate: 0 -20%;
 }
 
-.playlist_card:hover .vinyl_record{
+.playlist_card:hover .vinyl_record,
+.playlist_card_spinning .vinyl_record{
     animation-play-state: running;
 }
 

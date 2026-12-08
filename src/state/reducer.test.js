@@ -223,3 +223,74 @@ test("counts each skip within the song", () => {
 
     expect(next.seeks).toBe(2)
 })
+
+const roadList = {id: "road", name: "Road Trip"}
+const gymList = {id: "gym", name: "Gym"}
+const roadTrip = {...roadList, tracks: {items: []}}
+const gym = {...gymList, tracks: {items: []}}
+// the app opens on the first playlist, with its songs
+const home = () => {
+    const state = reducer(initialState, {type: "SET_PLAYLISTS", playlists: {items: [roadList, gymList]}})
+    return reducer(state, {type: "SET_CURRENT_PLAYLIST", playlist: roadTrip})
+}
+
+test("a clicked playlist is selected while the last one's songs stay on screen", () => {
+    const state = home()
+
+    const next = reducer(state, {type: "SELECT_PLAYLIST", playlist: gymList})
+
+    expect(next.selected_playlist).toBe(gymList)
+    expect(next.current_playlist).toBe(roadTrip)
+})
+
+test("shows the clicked playlist's artists", () => {
+    const state = reducer(home(), {type: "SELECT_PLAYLIST", playlist: gymList})
+
+    const next = reducer(state, {type: "SET_PLAYLIST_ARTISTS", playlist: gym, artists: [queen]})
+
+    expect(next.playlist_artists).toEqual([queen])
+})
+
+test("ignores the artists of a playlist that is no longer selected", () => {
+    let state = reducer(home(), {type: "SELECT_PLAYLIST", playlist: gymList})
+    state = reducer(state, {type: "SELECT_PLAYLIST", playlist: roadList})
+
+    const next = reducer(state, {type: "SET_PLAYLIST_ARTISTS", playlist: gym, artists: [queen]})
+
+    expect(next).toBe(state)
+})
+
+test("shows the songs of the clicked playlist", () => {
+    const state = reducer(home(), {type: "SELECT_PLAYLIST", playlist: gymList})
+
+    const next = reducer(state, {type: "SET_CURRENT_PLAYLIST", playlist: gym})
+
+    expect(next.current_playlist).toBe(gym)
+    expect(next.selected_playlist).toBe(gym)
+})
+
+test("ignores the songs of a playlist that is no longer selected", () => {
+    let state = reducer(home(), {type: "SELECT_PLAYLIST", playlist: gymList})
+    state = reducer(state, {type: "SELECT_PLAYLIST", playlist: roadList})
+
+    const next = reducer(state, {type: "SET_CURRENT_PLAYLIST", playlist: gym})
+
+    expect(next).toBe(state)
+})
+
+test("a playlist that can't be loaded goes back to the one on screen", () => {
+    const state = reducer(home(), {type: "SELECT_PLAYLIST", playlist: gymList})
+
+    const next = reducer(state, {type: "PLAYLIST_FAILED", playlist: gymList})
+
+    expect(next.selected_playlist).toBe(roadTrip)
+})
+
+test("a playlist that can't be loaded doesn't undo a later click", () => {
+    let state = reducer(home(), {type: "SELECT_PLAYLIST", playlist: gymList})
+    state = reducer(state, {type: "SELECT_PLAYLIST", playlist: roadList})
+
+    const next = reducer(state, {type: "PLAYLIST_FAILED", playlist: gymList})
+
+    expect(next).toBe(state)
+})

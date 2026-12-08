@@ -34,17 +34,48 @@ const roadTrip = {
     }}]},
 }
 
-// the artist's answer, which a test sends when it chooses
+const gym = {
+    id: "gym",
+    snapshot_id: "1",
+    name: "Gym",
+    uri: "spotify:playlist:gym",
+    images: [],
+    tracks: {items: [{track: {
+        id: "dont-stop",
+        name: "Don't Stop Me Now",
+        artists: [{name: "Queen", href: "https://api.spotify.com/v1/artists/queen"}],
+        album: {images: []},
+    }}]},
+}
+
+// the answers a test sends when it chooses
 let sendArtist
 let artistResponse
+let sendGym
+let gymResponse
+let sendQueen
+let queenResponse
+
+const deferred = (body) => {
+    let send
+    const response = new Promise(resolve => {
+        send = () => resolve({ok: true, json: () => Promise.resolve(body)})
+    })
+    return [response, send]
+}
 
 const json = (body) => Promise.resolve({ok: true, json: () => Promise.resolve(body)})
 
 const respond = (url) => {
     const {pathname} = new URL(url)
-    if (pathname === "/v1/me/playlists") return json({items: [{id: "road", name: "Road Trip", images: []}]})
+    if (pathname === "/v1/me/playlists") return json({items: [
+        {id: "road", name: "Road Trip", images: []},
+        {id: "gym", name: "Gym", images: []},
+    ]})
     if (pathname === "/v1/playlists/road") return json(roadTrip)
+    if (pathname === "/v1/playlists/gym") return gymResponse
     if (pathname === "/v1/artists/adele") return artistResponse
+    if (pathname === "/v1/artists/queen") return queenResponse
     return Promise.reject(new Error(`unexpected ${url}`))
 }
 
@@ -61,15 +92,26 @@ const app = () => render(
 
 // the song rows show the artist's name too
 const artistCard = (name) => screen.queryAllByText(name).find(el => el.closest(".single_artist_container")) ?? null
+const sidebarPlaylist = (name) => screen.getByText(name, {selector: ".sidebar span"}).closest(".sidebar_single_playlist")
+const homeRecord = () => document.querySelector(".body_info .playlist_card")
+const homeTitle = () => document.querySelector(".body_info h2").textContent
+
+// opens the app and waits for the home page
+const openHomeAndWait = async () => {
+    sendArtist()
+    app()
+    await screen.findByText("Hello")
+}
+
 const loadingScreen = () => screen.queryByRole("status", {name: "Loading your music"})
 
 beforeEach(() => {
     resetSpotifyFetch()
     resetPlaylistArtists()
     window.history.replaceState(null, "", "/")
-    artistResponse = new Promise(resolve => {
-        sendArtist = () => resolve({ok: true, json: () => Promise.resolve({id: "adele", name: "Adele", images: []})})
-    })
+    ;[artistResponse, sendArtist] = deferred({id: "adele", name: "Adele", images: []})
+    ;[gymResponse, sendGym] = deferred(gym)
+    ;[queenResponse, sendQueen] = deferred({id: "queen", name: "Queen", images: []})
     vi.stubGlobal("fetch", vi.fn(respond))
     vi.stubGlobal("Image", LoadingImage)
     // the cards don't turn over
@@ -163,3 +205,58 @@ test("the bars fade out on the same loading screen, instead of a new one replaci
     expect(loadingScreen()).toBe(screenWhileLoading)
     expect(screenWhileLoading.className).toContain("loading_screen_leaving")
 })
+
+test("a clicked playlist's record shows and spins right away, while the last playlist's artists and songs stay", async () => {
+    await openHomeAndWait()
+
+    fireEvent.click(sidebarPlaylist("Gym"))
+
+    expect(homeTitle()).toBe("Gym")
+    expect(homeRecord().classList.contains("playlist_card_spinning")).toBe(true)
+    expect(artistCard("Adele")).not.toBeNull()
+    expect(screen.queryByText("Hello")).not.toBeNull()
+})
+
+test("the clicked playlist's artists turn over before its songs", async () => {
+    await openHomeAndWait()
+    // the cards turn over from here on
+    vi.stubGlobal("matchMedia", () => ({matches: false}))
+    Element.prototype.animate = () => ({cancel: () => {}, onfinish: null})
+    fireEvent.click(sidebarPlaylist("Gym"))
+    expect(artistCard("Queen")).toBeNull()
+
+    sendGym()
+    sendQueen()
+
+    await waitFor(() => expect(artistCard("Queen")).not.toBeNull())
+    expect(artistCard("Adele")).toBeNull()
+    expect(screen.queryByText("Hello")).not.toBeNull()
+    expect(screen.queryByText("Don't Stop Me Now")).toBeNull()
+})
+
+test("once the artists have turned over, the clicked playlist's songs replace the last ones and the record stops", async () => {
+    await openHomeAndWait()
+    vi.stubGlobal("matchMedia", () => ({matches: false}))
+    Element.prototype.animate = () => ({cancel: () => {}, onfinish: null})
+    fireEvent.click(sidebarPlaylist("Gym"))
+
+    sendGym()
+    sendQueen()
+
+    await screen.findByText("Don't Stop Me Now", {}, {timeout: 2000})
+    expect(screen.queryByText("Hello")).toBeNull()
+    expect(artistCard("Queen")).not.toBeNull()
+    expect(homeRecord().classList.contains("playlist_card_spinning")).toBe(false)
+})
+
+test("a playlist that can't be loaded stops spinning and the last playlist shows again", async () => {
+    gymResponse = Promise.resolve({ok: false, status: 500, statusText: "Server Error", json: () => Promise.resolve(null)})
+    await openHomeAndWait()
+
+    fireEvent.click(sidebarPlaylist("Gym"))
+
+    await waitFor(() => expect(homeTitle()).toBe("Road Trip"))
+    expect(homeRecord().classList.contains("playlist_card_spinning")).toBe(false)
+    expect(screen.queryByText("Hello")).not.toBeNull()
+})
+
