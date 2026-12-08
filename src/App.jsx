@@ -6,6 +6,7 @@ import MainScreen from "./layout/MainScreen";
 import Sidebar from './layout/Sidebar';
 import TopBar from './layout/TopBar';
 import Search from './components/Search'
+import LeavingPage from './components/LeavingPage'
 import {BrowserRouter as Router, Route} from 'react-router-dom'; 
 import {useDataLayerValue} from "./state/DataLayer"
 import { getTokenFromSpotify } from "./utils/spotify";
@@ -144,9 +145,9 @@ function App() {
               <div className="main_content">
                 <Route exact path = "/" render={(props)=>(
                   <PlayerBody/>)}/>  
-                <Route path ="/search">
+                <LeavingPage path="/search">
                   <Search/>
-                </Route>
+                </LeavingPage>
 
                 <PlayerCard/>
               </div>

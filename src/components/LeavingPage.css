@@ -1,0 +1,20 @@
+.page{
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* on top of the page coming in, which takes its place */
+.page_leaving{
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: page_leave .4s ease-in forwards;
+}
+@keyframes page_leave{
+    to {
+        opacity: 0;
+        transform: translateX(40%);
+    }
+}
