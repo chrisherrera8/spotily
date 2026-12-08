@@ -4,7 +4,7 @@ import { openWebGL, releaseWebGL } from './webgl'
 
 // how long the whole word takes to write, and the delay before the pen starts
 // (the pen's own speed changes along the way: see penOrder.js)
-const DRAW_SECONDS = 1.9
+const DRAW_SECONDS = 1.2
 const DELAY_SECONDS = 0.3
 // a little past the last ink, so its edge is drawn in full too
 const WRITTEN = 1.01
@@ -141,10 +141,13 @@ const createPainter = (canvas, image, strokes) => {
 
 // The logo, written out with WebGL by a pen following `strokes` (see penOrder.js). Shows the
 // plain image without WebGL, and the finished logo straight away for people who ask for
-// reduced motion.
-export default function DrawnLogo({src, strokes, className}) {
+// reduced motion. Calls `onWritten` once the logo is fully shown, however it was shown.
+export default function DrawnLogo({src, strokes, className, onWritten}) {
     const canvasRef = useRef(null)
     const [plain, setPlain] = useState(false)
+    // kept in a ref so a new callback each render doesn't restart the drawing
+    const onWrittenRef = useRef(onWritten)
+    onWrittenRef.current = onWritten
 
     useEffect(() => {
         let frame
@@ -152,19 +155,28 @@ export default function DrawnLogo({src, strokes, className}) {
         let written = false
         let cancelled = false
         const redraw = () => written && painter.paint(WRITTEN)
+        const finish = () => {
+            written = true
+            onWrittenRef.current?.()
+        }
+        const showPlain = () => {
+            if (cancelled) return
+            setPlain(true)
+            onWrittenRef.current?.()
+        }
         const image = new Image()
-        image.onerror = () => setPlain(true)
+        image.onerror = showPlain
         image.onload = () => {
             if (cancelled) return
             const canvas = canvasRef.current
             canvas.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`
             painter = createPainter(canvas, image, strokes)
             if (!painter) {
-                setPlain(true)
+                showPlain()
                 return
             }
             if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-                written = true
+                finish()
                 redraw()
                 return
             }
@@ -173,7 +185,7 @@ export default function DrawnLogo({src, strokes, className}) {
                 const t = ((now - begin) / 1000 - DELAY_SECONDS) / DRAW_SECONDS
                 painter.paint(Math.max(0, Math.min(t, WRITTEN)))
                 if (t < WRITTEN) frame = requestAnimationFrame(draw)
-                else written = true
+                else finish()
             }
             frame = requestAnimationFrame(draw)
         }

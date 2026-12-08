@@ -30,13 +30,79 @@
 }
 
 .login > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
     padding: 0.8em 2em;
     border-radius: 90px;
-    background-color: #1db954;
-    font-weight: 500;
-    color: white;
-    border: none;
+    background-color: transparent;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #cffafe;
+    text-shadow: 0 0 10px rgba(20, 184, 196, 0.6);
+    border: 2px solid rgb(20, 184, 196);
+    box-shadow: 0 0 12px rgba(20, 184, 196, 0.45), inset 0 0 12px rgba(20, 184, 196, 0.2);
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
     font-family: inherit;
     font-size: clamp(18px, 3dvh, 28px);
     cursor: pointer;
+}
+
+.login > button:hover {
+    box-shadow: 0 0 28px rgba(20, 184, 196, 0.8), inset 0 0 16px rgba(20, 184, 196, 0.35),
+        0 10px 24px rgba(0, 0, 0, 0.3);
+    transform: translateY(-3px) scale(1.03);
+}
+
+.login > button:active {
+    transform: translateY(0) scale(0.98);
+}
+/* hidden until DrawnLogo says the logo is written (Login adds .login_button_shown), then
+   rises in. Uses `translate`, not `transform`, so it doesn't fight the hover lift */
+.login > button:not(.login_button_shown) {
+    visibility: hidden;
+}
+
+.login > button.login_button_shown {
+    animation: login_button_in 0.6s ease-out both;
+}
+
+@keyframes login_button_in {
+    from {
+        opacity: 0;
+        translate: 0 16px;
+    }
+}
+
+/* under the logo, rising in with the button */
+.login_tagline {
+    margin: 0;
+    margin-bottom: calc(-0.5 * clamp(24px, 6dvh, 64px));
+    font-size: clamp(15px, 2.2dvh, 22px);
+    font-weight: 300;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    text-align: center;
+    color: rgba(207, 250, 254, 0.8);
+}
+
+.login_tagline:not(.login_tagline_shown) {
+    visibility: hidden;
+}
+
+.login_tagline_shown {
+    animation: login_button_in 0.6s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login > button.login_button_shown,
+    .login_tagline_shown {
+        animation: none;
+    }
+}
+
+.login_spotify_icon {
+    width: 1.3em;
+    height: 1.3em;
+    flex-shrink: 0;
 }
