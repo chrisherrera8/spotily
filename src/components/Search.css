@@ -40,3 +40,9 @@
         animation: none;
     }
 }
+
+@media (max-width: 700px){
+    .search{
+        padding: 0 12px;
+    }
+}

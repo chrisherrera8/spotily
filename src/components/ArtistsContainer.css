@@ -1,4 +1,5 @@
 .artists_scroller{
+    --artist-size: 120px;
     position: relative;
     width: 98%;
 }
@@ -21,16 +22,18 @@
 .artists_scroller .artists_arrow{
     position: absolute;
     z-index: 1;
-    /* centered on the artist pictures */
-    top: 68px;
+    /* centered on the artist pictures: the card's 10px margin, then half a picture */
+    top: calc(10px + var(--artist-size) / 2 - 2px);
     padding: 8px;
     color: white;
     background-color: rgba(0, 0, 0, 0.9);
     transition: transform .1s ease-in;
 }
-.artists_scroller .artists_arrow:hover{
-    background-color: black;
-    transform: scale(1.2);
+@media (hover: hover){
+    .artists_scroller .artists_arrow:hover{
+        background-color: black;
+        transform: scale(1.2);
+    }
 }
 .artists_arrow_left{
     left: 0;
@@ -50,18 +53,23 @@
     transform: scale(1.0);
 
 }
-.single_artist_container:hover,
 .single_artist_container.selected{
     transform: scale(1.05);
     filter: drop-shadow(1mm 2mm 2mm var(--color-secondary));
     transition: ease-in .1s
-    
-
+}
+/* on touch screens a hover sticks after a tap */
+@media (hover: hover){
+    .single_artist_container:hover{
+        transform: scale(1.05);
+        filter: drop-shadow(1mm 2mm 2mm var(--color-secondary));
+        transition: ease-in .1s
+    }
 }
 
 .single_artist_container img{
-    width: 120px;
-    height: 120px;
+    width: var(--artist-size);
+    height: var(--artist-size);
     object-fit: cover;
     border-radius: 60%;
     margin-top: 0x;
@@ -86,7 +94,7 @@
 
 /* one line, cut off with an ellipsis, so a long name doesn't make the card taller */
 .single_artist_container.album p{
-    width: 120px;
+    width: var(--artist-size);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -97,4 +105,23 @@
 }
 .single_artist_container.album:hover p span{
     display: inline-block;
+}
+
+/* touch users swipe the list */
+@media (hover: none){
+    .artists_scroller .artists_arrow{
+        display: none;
+    }
+}
+
+@media (max-width: 700px){
+    .artists_scroller{
+        --artist-size: 88px;
+    }
+    .artists_container{
+        height: 168px;
+    }
+    .single_artist_container{
+        margin: 10px 8px;
+    }
 }

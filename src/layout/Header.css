@@ -9,6 +9,7 @@
 /* in the middle of the screen: 104px is where the middle of the search box is at the top */
 .header_centered{
     transform: translateY(calc(50vh - 104px));
+    transform: translateY(calc(50dvh - 104px));
 }
 
 @media (prefers-reduced-motion: reduce){
