@@ -6,10 +6,10 @@ import './LeavingPage.css'
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 // Shows its page at `path`, like a Route, but keeps it on screen after leaving,
-// while it moves out to the right, as if the next page pushed it away.
+// while it moves out to the right (or the left, with toLeft), as if the next page pushed it away.
 // The same element stays while it leaves, so coming back in the meantime doesn't reload the page.
-export default function LeavingPage({path, children}) {
-    const open = useRouteMatch(path) !== null
+export default function LeavingPage({path, exact = false, toLeft = false, children}) {
+    const open = useRouteMatch({path, exact}) !== null
     const [wasOpen, setWasOpen] = useState(open)
     const [leaving, setLeaving] = useState(false)
     if (open !== wasOpen) {
@@ -30,7 +30,7 @@ export default function LeavingPage({path, children}) {
     if (!open && !leaving) return null
     return (
         <div
-            className={leaving ? "page page_leaving" : "page"}
+            className={leaving ? `page page_leaving ${toLeft ? "page_leaving_left" : ""}` : "page"}
             aria-hidden={leaving || undefined}
             ref={page}
         >

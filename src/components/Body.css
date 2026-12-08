@@ -7,14 +7,6 @@
     overflow-y: overlay;
 }
 
-/* coming back from search, fades in once the search page has nearly moved out */
-.page_leaving ~ .body{
-    animation: body_enter .35s ease-out .3s backwards;
-}
-@keyframes body_enter{
-    from { opacity: 0; }
-}
-
 .body::-webkit-scrollbar{
     display:none;
 }

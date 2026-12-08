@@ -7,16 +7,27 @@
 
 /* out of the way of the page coming in, which takes its place */
 .page_leaving{
+    --leave-to: 40%;
     position: absolute;
     inset: 0;
     pointer-events: none;
-    /* moves out in the first .35s, then stays hidden while the next page comes in,
-       which waits for it with `.page_leaving ~ ...` */
+    /* moves out in the first .35s, then stays hidden while the next page comes in */
     animation: page_leave .7s ease-in forwards;
+}
+.page_leaving_left{
+    --leave-to: -40%;
 }
 @keyframes page_leave{
     50%, 100% {
         opacity: 0;
-        transform: translateX(40%);
+        transform: translateX(var(--leave-to));
     }
+}
+
+/* the page coming in fades in once the one leaving has nearly moved out */
+:has(> .page_leaving) > .page:not(.page_leaving){
+    animation: page_enter .35s ease-out .3s backwards;
+}
+@keyframes page_enter{
+    from { opacity: 0; }
 }

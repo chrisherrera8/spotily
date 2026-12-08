@@ -97,3 +97,20 @@ test("coming back while it moves out keeps the same page, which stays", () => {
     expect(searchPage()).not.toBeNull()
     expect(screen.getByLabelText("query").value).toBe("adele")
 })
+
+test("an exact page moves out when going to a page below its path", () => {
+    render(
+        <MemoryRouter initialEntries={["/"]}>
+            <Link to="/search">Search</Link>
+            <LeavingPage exact path="/"><p>Home page</p></LeavingPage>
+            <Route path="/search"><p>Search page</p></Route>
+        </MemoryRouter>
+    )
+    goTo("Search")
+    const page = leavingPage()
+
+    fireEvent.animationEnd(page)
+
+    expect(screen.queryByText("Home page")).toBeNull()
+    expect(searchPage()).not.toBeNull()
+})

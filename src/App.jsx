@@ -7,7 +7,7 @@ import Sidebar from './layout/Sidebar';
 import TopBar from './layout/TopBar';
 import Search from './components/Search'
 import LeavingPage from './components/LeavingPage'
-import {BrowserRouter as Router, Route} from 'react-router-dom'; 
+import {BrowserRouter as Router} from 'react-router-dom';
 import {useDataLayerValue} from "./state/DataLayer"
 import { getTokenFromSpotify } from "./utils/spotify";
 import { spotifyFetch } from "./utils/spotifyFetch";
@@ -143,12 +143,13 @@ function App() {
               <Sidebar/>
 
               <div className="main_content">
-                {/* before the home page, which waits for it to move out */}
+                {/* each page waits for the other to move out before coming in */}
+                <LeavingPage exact path="/" toLeft>
+                  <PlayerBody/>
+                </LeavingPage>
                 <LeavingPage path="/search">
                   <Search/>
                 </LeavingPage>
-                <Route exact path = "/" render={(props)=>(
-                  <PlayerBody/>)}/>  
 
                 <PlayerCard/>
               </div>
