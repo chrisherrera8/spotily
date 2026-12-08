@@ -228,10 +228,11 @@ const roadList = {id: "road", name: "Road Trip"}
 const gymList = {id: "gym", name: "Gym"}
 const roadTrip = {...roadList, tracks: {items: []}}
 const gym = {...gymList, tracks: {items: []}}
-// the app opens on the first playlist, with its songs
+// the app opens on the first playlist, with its songs and artists
 const home = () => {
-    const state = reducer(initialState, {type: "SET_PLAYLISTS", playlists: {items: [roadList, gymList]}})
-    return reducer(state, {type: "SET_CURRENT_PLAYLIST", playlist: roadTrip})
+    let state = reducer(initialState, {type: "SET_PLAYLISTS", playlists: {items: [roadList, gymList]}})
+    state = reducer(state, {type: "SET_CURRENT_PLAYLIST", playlist: roadTrip})
+    return reducer(state, {type: "SET_PLAYLIST_ARTISTS", playlist: roadTrip, artists: [adele]})
 }
 
 test("a clicked playlist is selected while the last one's songs stay on screen", () => {
@@ -243,8 +244,9 @@ test("a clicked playlist is selected while the last one's songs stay on screen",
     expect(next.current_playlist).toBe(roadTrip)
 })
 
-test("shows the clicked playlist's artists", () => {
+test("the clicked playlist's artists replace the last one's", () => {
     const state = reducer(home(), {type: "SELECT_PLAYLIST", playlist: gymList})
+    expect(state.playlist_artists).toEqual([adele])
 
     const next = reducer(state, {type: "SET_PLAYLIST_ARTISTS", playlist: gym, artists: [queen]})
 
@@ -284,6 +286,7 @@ test("a playlist that can't be loaded goes back to the one on screen", () => {
     const next = reducer(state, {type: "PLAYLIST_FAILED", playlist: gymList})
 
     expect(next.selected_playlist).toBe(roadTrip)
+    expect(next.current_playlist).toBe(roadTrip)
 })
 
 test("a playlist that can't be loaded doesn't undo a later click", () => {

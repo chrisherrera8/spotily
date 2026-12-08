@@ -1,12 +1,13 @@
 import React from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import App from './App'
 import { DataLayer } from './state/DataLayer'
 import { initialState, reducer } from './state/reducer'
 import { resetSpotifyFetch } from './utils/spotifyFetch'
 import { resetPlaylistArtists } from './utils/playlistArtists'
+import { CARDS_FLIP } from './components/CardFlip'
 
 vi.mock('./utils/spotify', () => ({
     getTokenFromSpotify: () => Promise.resolve("token"),
@@ -55,6 +56,8 @@ let sendGym
 let gymResponse
 let sendQueen
 let queenResponse
+// Road Trip as Spotify has it now; a test can add a song to it
+let roadTripNow
 
 const deferred = (body) => {
     let send
@@ -72,7 +75,7 @@ const respond = (url) => {
         {id: "road", name: "Road Trip", images: []},
         {id: "gym", name: "Gym", images: []},
     ]})
-    if (pathname === "/v1/playlists/road") return json(roadTrip)
+    if (pathname === "/v1/playlists/road") return json(roadTripNow)
     if (pathname === "/v1/playlists/gym") return gymResponse
     if (pathname === "/v1/artists/adele") return artistResponse
     if (pathname === "/v1/artists/queen") return queenResponse
@@ -112,25 +115,28 @@ const layOutOnScreen = () => vi.spyOn(Element.prototype, "getBoundingClientRect"
 // the record flights started, which a test lands when it chooses
 let flights
 
-// from here on the cards turn over and the records fly, landing right away
-const turnCardsAndLandRecordsAtOnce = () => {
+// from here on the cards turn over and the records fly; they land right away, or when the test lands them
+const animate = ({landRecordsAtOnce}) => {
     vi.stubGlobal("matchMedia", () => ({matches: false}))
     Element.prototype.animate = function () {
         const animation = {cancel: () => {}, onfinish: null}
-        if (this.classList.contains("record_flight")) queueMicrotask(() => animation.onfinish())
+        if (!this.classList.contains("record_flight")) return animation
+        if (landRecordsAtOnce) queueMicrotask(() => animation.onfinish())
+        else flights.push(animation)
         return animation
     }
 }
+const turnCardsAndLandRecordsAtOnce = () => animate({landRecordsAtOnce: true})
+const flyRecords = () => animate({landRecordsAtOnce: false})
 
-// from here on the records fly until the test lands them
-const flyRecords = () => {
-    vi.stubGlobal("matchMedia", () => ({matches: false}))
-    Element.prototype.animate = function () {
-        const animation = {cancel: () => {}, onfinish: null}
-        if (this.classList.contains("record_flight")) flights.push(animation)
-        return animation
-    }
-}
+// from here on time only passes when the test says, so the cards never finish turning by themselves
+const stopTheClock = () => vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout"]})
+
+// lets every answer already sent arrive, and the page show what it brings
+// (the answers come back as promises, so they have all arrived before the next turn of the event loop,
+// which the real clock gives even when the test has stopped it)
+const realSetTimeout = globalThis.setTimeout
+const settle = () => act(() => new Promise(resolve => realSetTimeout(resolve, 0)))
 
 const loadingScreen = () => screen.queryByRole("status", {name: "Loading your music"})
 
@@ -139,6 +145,7 @@ beforeEach(() => {
     resetPlaylistArtists()
     window.history.replaceState(null, "", "/")
     flights = []
+    roadTripNow = roadTrip
     ;[artistResponse, sendArtist] = deferred({id: "adele", name: "Adele", images: []})
     ;[gymResponse, sendGym] = deferred(gym)
     ;[queenResponse, sendQueen] = deferred({id: "queen", name: "Queen", images: []})
@@ -153,6 +160,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup()
+    vi.useRealTimers()
     delete Element.prototype.animate
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
@@ -250,13 +258,15 @@ test("a clicked playlist's record shows and spins right away, while the last pla
 test("the clicked playlist's artists turn over before its songs", async () => {
     await openHomeAndWait()
     turnCardsAndLandRecordsAtOnce()
+    stopTheClock()
     fireEvent.click(sidebarPlaylist("Gym"))
     expect(artistCard("Queen")).toBeNull()
 
     sendGym()
     sendQueen()
+    await act(() => vi.advanceTimersByTimeAsync(CARDS_FLIP - 1))
 
-    await waitFor(() => expect(artistCard("Queen")).not.toBeNull())
+    expect(artistCard("Queen")).not.toBeNull()
     expect(artistCard("Adele")).toBeNull()
     expect(screen.queryByText("Hello")).not.toBeNull()
     expect(screen.queryByText("Don't Stop Me Now")).toBeNull()
@@ -265,14 +275,54 @@ test("the clicked playlist's artists turn over before its songs", async () => {
 test("once the artists have turned over, the clicked playlist's songs replace the last ones and the record stops", async () => {
     await openHomeAndWait()
     turnCardsAndLandRecordsAtOnce()
+    stopTheClock()
     fireEvent.click(sidebarPlaylist("Gym"))
+    sendGym()
+    sendQueen()
+    await act(() => vi.advanceTimersByTimeAsync(CARDS_FLIP - 1))
+    expect(screen.queryByText("Don't Stop Me Now")).toBeNull()
 
+    await act(() => vi.advanceTimersByTimeAsync(1))
+
+    expect(screen.queryByText("Don't Stop Me Now")).not.toBeNull()
+    expect(screen.queryByText("Hello")).toBeNull()
+    expect(artistCard("Queen")).not.toBeNull()
+    expect(artistCard("Adele")).toBeNull()
+    expect(homeTitle()).toBe("Gym")
+    expect(homeRecord().classList.contains("playlist_card_spinning")).toBe(false)
+})
+
+test("with reduced motion, the clicked playlist's songs come in with its artists, without waiting for them to turn over", async () => {
+    await openHomeAndWait()
+    stopTheClock()
+    fireEvent.click(sidebarPlaylist("Gym"))
     sendGym()
     sendQueen()
 
-    await screen.findByText("Don't Stop Me Now", {}, {timeout: 2000})
-    expect(screen.queryByText("Hello")).toBeNull()
+    await act(() => vi.advanceTimersByTimeAsync(0))
+
+    expect(screen.queryByText("Don't Stop Me Now")).not.toBeNull()
     expect(artistCard("Queen")).not.toBeNull()
+    expect(screen.queryByText("Hello")).toBeNull()
+})
+
+test("clicking the playlist already shown brings in its new songs without waiting for the artists to turn over", async () => {
+    await openHomeAndWait()
+    roadTripNow = {...roadTrip, snapshot_id: "2", tracks: {items: [...roadTrip.tracks.items, {track: {
+        id: "someone",
+        name: "Someone Like You",
+        artists: [{name: "Adele", href: "https://api.spotify.com/v1/artists/adele"}],
+        album: {images: []},
+    }}]}}
+    turnCardsAndLandRecordsAtOnce()
+    stopTheClock()
+    expect(screen.queryByText("Someone Like You")).toBeNull()
+    fireEvent.click(sidebarPlaylist("Road Trip"))
+
+    await act(() => vi.advanceTimersByTimeAsync(0))
+
+    expect(screen.queryByText("Someone Like You")).not.toBeNull()
+    expect(screen.queryByText("Hello")).not.toBeNull()
     expect(homeRecord().classList.contains("playlist_card_spinning")).toBe(false)
 })
 
@@ -318,8 +368,8 @@ test("the artists wait for the clicked record to land", async () => {
     sendGym()
     sendQueen()
 
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith("https://api.spotify.com/v1/artists/queen", expect.anything()))
-    await new Promise(resolve => setTimeout(resolve, 50))
+    await settle()
+    expect(fetch).toHaveBeenCalledWith("https://api.spotify.com/v1/artists/queen", expect.anything())
     expect(artistCard("Queen")).toBeNull()
     expect(artistCard("Adele")).not.toBeNull()
 })
