@@ -97,7 +97,9 @@
     background-color: black;
 }
 
+/* the volume hangs off the right, so the play button stays in the middle */
 .player_controls{
+    position: relative;
     display: flex;
     align-items: center;
     gap: 16px;
@@ -107,15 +109,75 @@
     font-size: 36px;
 }
 
-.player_extras{
+.volume_control{
+    position: absolute;
+    left: calc(100% + 16px);
     display: flex;
     align-items: center;
-    gap: 12px;
-    width: 100%;
 }
 
-.player_extras .MuiSlider-root{
-    color: inherit;
+.volume_icon{
+    color: rgb(212, 212, 212);
+    cursor: pointer;
+}
+
+/* above the icon, with a see-through gap the pointer can cross without closing it */
+.volume_popup{
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    z-index: 2;
+    padding: 12px 10px;
+    margin-bottom: 4px;
+    border-radius: 10px;
+    background-color: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(12px);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 6px);
+    transition: opacity .15s ease-out, transform .15s ease-out;
+}
+
+.volume_popup::after{
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 8px;
+}
+
+.volume_control:hover .volume_popup,
+.volume_control:focus-within .volume_popup,
+.volume_control_open .volume_popup{
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+}
+
+/* wide at the top for loud, down to a point for silent; filled from the bottom up to the volume */
+.volume_triangle{
+    position: relative;
+    width: 26px;
+    height: 90px;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    background-color: rgba(255, 255, 255, 0.25);
+    cursor: ns-resize;
+    touch-action: none;
+    outline: none;
+}
+
+.volume_fill{
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background-color: white;
+}
+
+.volume_control:hover .volume_fill,
+.volume_triangle:focus-visible .volume_fill{
+    background-color: var(--color-secondary);
 }
 
 /* full width and shorter; the page padding and the expanded height follow the variables */
