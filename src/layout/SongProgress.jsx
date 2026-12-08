@@ -12,7 +12,7 @@ export const formatTime = ms => {
 // the song's progress, which can be dragged or clicked to skip to any point;
 // keyed by song, so it starts again at 0:00
 export default function SongProgress() {
-    const [{spotify_player, trackSelected, isPlaying}] = useDataLayerValue();
+    const [{spotify_player, trackSelected, isPlaying, seeks}, dispatch] = useDataLayerValue();
     const [position, setPosition] = useState(0); // milliseconds
     const [duration, setDuration] = useState(trackSelected?.track.duration_ms ?? 0);
     // where the bar is being dragged to, until the player has skipped there
@@ -36,13 +36,14 @@ export default function SongProgress() {
             outdated = true;
             clearInterval(timer);
         }
-    }, [isPlaying, spotify_player, trackSelected])
+    }, [isPlaying, spotify_player, trackSelected, seeks])
 
     const seek = async ms => {
         setSeekTo(ms);
         await spotify_player.seek(ms);
         setPosition(ms);
         setSeekTo(null);
+        dispatch({type: "SEEKED"});
     }
 
     const shown = Math.min(seekTo ?? position, duration);

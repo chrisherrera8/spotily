@@ -8,7 +8,7 @@ import { isSameTrack } from '../state/reducer';
 import CircularProgress from '@material-ui/core/CircularProgress';
 
 export default function Lyrics({isExpanded}) {
-    const [{trackSelected, spotify_player, isPlaying}] = useDataLayerValue();
+    const [{trackSelected, spotify_player, isPlaying, seeks}, dispatch] = useDataLayerValue();
     const [songLyrics, setLyrics] = useState("No Lyircs")
     const [syncedLyrics, setSyncedLyrics] = useState([])
     const [position, setPosition] = useState(-1) // milliseconds, -1 until the player is on this song
@@ -71,13 +71,14 @@ export default function Lyrics({isExpanded}) {
             outdated = true;
             clearInterval(timer)
         }
-    }, [isExpanded, isPlaying, spotify_player, trackSelected])
+    }, [isExpanded, isPlaying, spotify_player, trackSelected, seeks])
 
     const seek = async ms => {
         setSeekTo(ms)
         await spotify_player.seek(ms)
         setPosition(ms)
         setSeekTo(null)
+        dispatch({type: "SEEKED"})
     }
 
     const currentLine = syncedLyrics.findLastIndex(line => line.timeMs <= (seekTo ?? position));

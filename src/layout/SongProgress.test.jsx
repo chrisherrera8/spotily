@@ -17,11 +17,12 @@ const spotify_player = {
     getCurrentState: vi.fn(() => Promise.resolve(playerState)),
     seek: vi.fn(() => new Promise(resolve => { finishSeek = resolve })),
 }
+const dispatch = vi.fn()
 
 const playerAt = (position, {track} = hello) => ({position, duration: track.duration_ms, track_window: {current_track: track}})
 
 const app = (state = {}) => (
-    <DataLayerContext.Provider value={[{trackSelected: hello, isPlaying: false, spotify_player, ...state}, () => {}]}>
+    <DataLayerContext.Provider value={[{trackSelected: hello, isPlaying: false, spotify_player, seeks: 0, ...state}, dispatch]}>
         <SongProgress/>
     </DataLayerContext.Provider>
 )
@@ -32,6 +33,7 @@ beforeEach(() => {
     playerState = playerAt(83000)
     spotify_player.getCurrentState.mockClear()
     spotify_player.seek.mockClear()
+    dispatch.mockClear()
 })
 
 afterEach(() => {
@@ -80,5 +82,27 @@ test("doesn't jump back while the player is still skipping", async () => {
 
     expect(spotify_player.getCurrentState.mock.calls.length).toBeGreaterThan(1)
     expect(screen.queryAllByText("4:55")).toHaveLength(2)
+    expect(screen.queryByText("1:23")).toBeNull()
+})
+
+test("tells the lyrics once the player has skipped", async () => {
+    render(app())
+    await screen.findByText("1:23")
+    const bar = screen.getByRole("slider", {name: "Song position"})
+
+    fireEvent.keyDown(bar, {key: "ArrowRight"})
+    finishSeek()
+
+    await waitFor(() => expect(dispatch).toHaveBeenCalledWith({type: "SEEKED"}))
+})
+
+test("moves when the song is skipped elsewhere while paused", async () => {
+    const {rerender} = render(app())
+    await screen.findByText("1:23")
+
+    playerState = playerAt(200000)
+    rerender(app({seeks: 1}))
+
+    await screen.findByText("3:20")
     expect(screen.queryByText("1:23")).toBeNull()
 })

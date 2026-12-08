@@ -215,3 +215,11 @@ test("ignores popular songs that arrive after an album was selected", () => {
 
     expect(next).toBe(state)
 })
+
+test("counts each skip within the song", () => {
+    const state = reducer(initialState, {type: "SEEKED"})
+
+    const next = reducer(state, {type: "SEEKED"})
+
+    expect(next.seeks).toBe(2)
+})

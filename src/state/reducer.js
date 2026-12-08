@@ -14,6 +14,7 @@ export const initialState ={
     artist_filter:"",
     isPlaying:false,
     volume:1,
+    seeks:0, // counts skips within the song, so everything showing the position reads it again
     // kept here so the results are still there after leaving the search page
     search: {
         query: "", // the last search asked for
@@ -183,6 +184,11 @@ export const reducer = (state, action) => {
             return{
                 ...state,
                 search: {...state.search, tracks: action.tracks}
+            }
+        case 'SEEKED':
+            return{
+                ...state,
+                seeks: state.seeks + 1
             }
         case 'SET_VOLUME':
             return{

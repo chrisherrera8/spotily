@@ -28,11 +28,12 @@ const spotify_player = {
     getCurrentState: vi.fn(() => Promise.resolve(playerState)),
     seek: vi.fn(() => new Promise(resolve => { finishSeek = resolve })),
 }
+const dispatch = vi.fn()
 
 const playerAt = (position, {track} = hello) => ({position, track_window: {current_track: track}})
 
 const app = ({isExpanded = true, ...state} = {}) => (
-    <DataLayerContext.Provider value={[{trackSelected: hello, isPlaying: false, spotify_player, ...state}, () => {}]}>
+    <DataLayerContext.Provider value={[{trackSelected: hello, isPlaying: false, spotify_player, seeks: 0, ...state}, dispatch]}>
         <Lyrics isExpanded={isExpanded}/>
     </DataLayerContext.Provider>
 )
@@ -44,6 +45,7 @@ beforeEach(() => {
     playerState = playerAt(0)
     spotify_player.getCurrentState.mockClear()
     spotify_player.seek.mockClear()
+    dispatch.mockClear()
     responses = {Hello: Promise.resolve(helloLyrics), Skyfall: Promise.resolve(skyfallLyrics)}
     vi.stubGlobal("fetch", url => Promise.resolve({json: () => responses[url.searchParams.get("songName")]}))
     // jsdom has no layout: the observer reports once, and a test sets the sizes it needs
@@ -188,4 +190,25 @@ test("doesn't jump back while the player is still skipping to a clicked line", a
 
     expect(spotify_player.getCurrentState.mock.calls.length).toBeGreaterThan(1)
     expect(currentLine()).toBe("I was wondering")
+})
+
+test("moves the highlight when the song is skipped elsewhere while paused", async () => {
+    playerState = playerAt(1500)
+    const {rerender} = render(app())
+    await waitFor(() => expect(currentLine()).toBe("Hello, it's me"))
+
+    playerState = playerAt(2000)
+    rerender(app({seeks: 1}))
+
+    await waitFor(() => expect(currentLine()).toBe("I was wondering"))
+})
+
+test("tells the progress bar once the player has skipped to a line", async () => {
+    render(app())
+    const line = await screen.findByRole("button", {name: "I was wondering"})
+
+    fireEvent.click(line)
+    finishSeek()
+
+    await waitFor(() => expect(dispatch).toHaveBeenCalledWith({type: "SEEKED"}))
 })
