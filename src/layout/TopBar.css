@@ -53,3 +53,22 @@
 .top_bar_user button:hover{
     color: white;
 }
+
+@media (max-width: 700px){
+    .top_bar{
+        padding: 0 12px;
+    }
+    .top_bar nav{
+        gap: 16px;
+    }
+    .top_bar > img{
+        height: 32px;
+    }
+    /* no room for the name: the avatar and Log out stay */
+    .top_bar_user h4{
+        display: none;
+    }
+    .top_bar_user button{
+        margin-left: 4px;
+    }
+}
