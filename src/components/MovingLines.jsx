@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import './MovingLines.css'
+import { openWebGL, releaseWebGL } from './webgl'
 
 // The first four are the circles from images/backgroundLines.svg, in its 1600x900 viewBox;
 // the rest are extra ones spread across the screen. Each one drifts around where it starts.
@@ -63,16 +64,20 @@ const compile = (gl, type, source) => {
     return shader
 }
 
-// Sets up WebGL on the canvas and returns a function that draws a frame, or null without WebGL.
+// Sets up WebGL on the canvas and returns `paint`, which draws a frame, and `release`, which
+// frees its graphics memory; or null without WebGL.
 const createPainter = (canvas) => {
-    const gl = canvas.getContext('webgl', {antialias: false})
+    const gl = openWebGL(canvas)
     if (!gl) return null
 
     const program = gl.createProgram()
     gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERTEX))
     gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, FRAGMENT))
     gl.linkProgram(program)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        releaseWebGL(gl)
+        return null
+    }
     gl.useProgram(program)
 
     // one triangle that covers the whole screen
@@ -85,7 +90,7 @@ const createPainter = (canvas) => {
     const size = gl.getUniformLocation(program, 'u_size')
     const circles = gl.getUniformLocation(program, 'u_circles')
 
-    return (seconds) => {
+    const paint = (seconds) => {
         const ratio = Math.min(window.devicePixelRatio || 1, 2)
         const width = Math.round(canvas.clientWidth * ratio)
         const height = Math.round(canvas.clientHeight * ratio)
@@ -98,6 +103,7 @@ const createPainter = (canvas) => {
         gl.uniform3fv(circles, circlesAt(seconds))
         gl.drawArrays(gl.TRIANGLES, 0, 3)
     }
+    return {paint, release: () => releaseWebGL(gl)}
 }
 
 // The background circles, slowly moving. Falls back to the still svg without WebGL,
@@ -107,11 +113,12 @@ export default function MovingLines() {
     const [noWebGL, setNoWebGL] = useState(false)
 
     useEffect(() => {
-        const paint = createPainter(canvasRef.current)
-        if (!paint) {
+        const painter = createPainter(canvasRef.current)
+        if (!painter) {
             setNoWebGL(true)
             return
         }
+        const {paint, release} = painter
         const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
         let frame
         const start = performance.now()
@@ -126,6 +133,7 @@ export default function MovingLines() {
         return () => {
             cancelAnimationFrame(frame)
             window.removeEventListener('resize', redraw)
+            release()
         }
     }, [])
 

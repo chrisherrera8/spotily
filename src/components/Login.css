@@ -19,12 +19,12 @@
 
 /* big, but leaving room around it: 65% of the width, or about 40% of the height
    (the logo is about twice as wide as tall) */
-.login > img {
+.login_logo {
     width: min(65vw, 75dvh, 760px);
 }
 
 @media (max-width: 700px){
-    .login > img {
+    .login_logo {
         width: min(80vw, 75dvh);
     }
 }
