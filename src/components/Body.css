@@ -33,14 +33,23 @@
     margin: 0 20px;
 }
 
-/* the name is already next to the card */
-.body_info .playlist_card_name {
-    display: none;
+/* the selected playlist shows its whole record, out of the sleeve: the name
+   is already next to it */
+.body_info .playlist_card {
+    --vinyl-size: 100%;
+    padding-top: 0;
 }
 
-/* with no name on it, keep the sleeve tall enough to read as a sleeve */
+.body_info .vinyl_slot {
+    aspect-ratio: 1;
+}
+
+.body_info .playlist_card:hover .vinyl_slot {
+    translate: none;
+}
+
 .body_info .playlist_card_sleeve {
-    padding-top: calc(var(--vinyl-size) * 0.3);
+    display: none;
 }
 
 .body_song {
