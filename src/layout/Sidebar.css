@@ -94,6 +94,15 @@
 .sidebar_single_playlist_selected .playlist_card_sleeve{
     outline: 2px solid var(--color-secondary);
     outline-offset: -2px;
+    background-color: oklch(from var(--color-secondary) 0.32 calc(c * 0.5) h);
+}
+.sidebar_single_playlist_selected .playlist_card_name{
+    color: var(--color-secondary);
+}
+/* the selected playlist's record is at the top of the page, so its sleeve is empty;
+   it doesn't come out on hover either */
+.sidebar_single_playlist_selected .vinyl_record{
+    visibility: hidden;
 }
 
 /* a strip of records you swipe sideways, above the page */

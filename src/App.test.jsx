@@ -103,12 +103,42 @@ const openHomeAndWait = async () => {
     await screen.findByText("Hello")
 }
 
+const homeRecordDisc = () => homeRecord().querySelector(".vinyl_record")
+const sidebarRecord = (name) => sidebarPlaylist(name).querySelector(".vinyl_record")
+// jsdom lays nothing out, so this puts everything somewhere on screen
+const layOutOnScreen = () => vi.spyOn(Element.prototype, "getBoundingClientRect")
+    .mockReturnValue({left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100})
+
+// the record flights started, which a test lands when it chooses
+let flights
+
+// from here on the cards turn over and the records fly, landing right away
+const turnCardsAndLandRecordsAtOnce = () => {
+    vi.stubGlobal("matchMedia", () => ({matches: false}))
+    Element.prototype.animate = function () {
+        const animation = {cancel: () => {}, onfinish: null}
+        if (this.classList.contains("record_flight")) queueMicrotask(() => animation.onfinish())
+        return animation
+    }
+}
+
+// from here on the records fly until the test lands them
+const flyRecords = () => {
+    vi.stubGlobal("matchMedia", () => ({matches: false}))
+    Element.prototype.animate = function () {
+        const animation = {cancel: () => {}, onfinish: null}
+        if (this.classList.contains("record_flight")) flights.push(animation)
+        return animation
+    }
+}
+
 const loadingScreen = () => screen.queryByRole("status", {name: "Loading your music"})
 
 beforeEach(() => {
     resetSpotifyFetch()
     resetPlaylistArtists()
     window.history.replaceState(null, "", "/")
+    flights = []
     ;[artistResponse, sendArtist] = deferred({id: "adele", name: "Adele", images: []})
     ;[gymResponse, sendGym] = deferred(gym)
     ;[queenResponse, sendQueen] = deferred({id: "queen", name: "Queen", images: []})
@@ -219,9 +249,7 @@ test("a clicked playlist's record shows and spins right away, while the last pla
 
 test("the clicked playlist's artists turn over before its songs", async () => {
     await openHomeAndWait()
-    // the cards turn over from here on
-    vi.stubGlobal("matchMedia", () => ({matches: false}))
-    Element.prototype.animate = () => ({cancel: () => {}, onfinish: null})
+    turnCardsAndLandRecordsAtOnce()
     fireEvent.click(sidebarPlaylist("Gym"))
     expect(artistCard("Queen")).toBeNull()
 
@@ -236,8 +264,7 @@ test("the clicked playlist's artists turn over before its songs", async () => {
 
 test("once the artists have turned over, the clicked playlist's songs replace the last ones and the record stops", async () => {
     await openHomeAndWait()
-    vi.stubGlobal("matchMedia", () => ({matches: false}))
-    Element.prototype.animate = () => ({cancel: () => {}, onfinish: null})
+    turnCardsAndLandRecordsAtOnce()
     fireEvent.click(sidebarPlaylist("Gym"))
 
     sendGym()
@@ -260,3 +287,75 @@ test("a playlist that can't be loaded stops spinning and the last playlist shows
     expect(screen.queryByText("Hello")).not.toBeNull()
 })
 
+test("the clicked record flies to the top of the page, which hides its record until it lands", async () => {
+    await openHomeAndWait()
+    flyRecords()
+
+    fireEvent.click(sidebarPlaylist("Gym"))
+
+    expect(flights).toHaveLength(1)
+    expect(document.querySelectorAll(".record_flight")).toHaveLength(1)
+    expect(homeRecordDisc().style.visibility).toBe("hidden")
+    expect(sidebarPlaylist("Gym").classList.contains("sidebar_single_playlist_selected")).toBe(true)
+})
+
+test("once the clicked record lands, it shows at the top of the page", async () => {
+    await openHomeAndWait()
+    flyRecords()
+    fireEvent.click(sidebarPlaylist("Gym"))
+
+    flights[0].onfinish()
+
+    expect(homeRecordDisc().style.visibility).toBe("")
+    expect(document.querySelector(".record_flight")).toBeNull()
+})
+
+test("the artists wait for the clicked record to land", async () => {
+    await openHomeAndWait()
+    flyRecords()
+    fireEvent.click(sidebarPlaylist("Gym"))
+
+    sendGym()
+    sendQueen()
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith("https://api.spotify.com/v1/artists/queen", expect.anything()))
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(artistCard("Queen")).toBeNull()
+    expect(artistCard("Adele")).not.toBeNull()
+})
+
+test("the last playlist's record flies back, and its sleeve stays empty until it lands", async () => {
+    await openHomeAndWait()
+    layOutOnScreen()
+    flyRecords()
+
+    fireEvent.click(sidebarPlaylist("Gym"))
+
+    expect(flights).toHaveLength(2)
+    expect(sidebarRecord("Road Trip").style.visibility).toBe("hidden")
+})
+
+test("once both records have landed, the last one shows in its sleeve and the clicked one at the top", async () => {
+    await openHomeAndWait()
+    layOutOnScreen()
+    flyRecords()
+    fireEvent.click(sidebarPlaylist("Gym"))
+
+    flights.forEach(flight => flight.onfinish())
+
+    expect(sidebarRecord("Road Trip").style.visibility).toBe("")
+    expect(homeRecordDisc().style.visibility).toBe("")
+    expect(document.querySelector(".record_flight")).toBeNull()
+})
+
+test("the top record stays hidden while the clicked one is still flying, after the last one has flown back", async () => {
+    await openHomeAndWait()
+    layOutOnScreen()
+    flyRecords()
+    fireEvent.click(sidebarPlaylist("Gym"))
+
+    flights[0].onfinish()
+
+    expect(sidebarRecord("Road Trip").style.visibility).toBe("")
+    expect(homeRecordDisc().style.visibility).toBe("hidden")
+})
