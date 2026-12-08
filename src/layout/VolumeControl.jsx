@@ -34,6 +34,13 @@ export default function VolumeControl() {
         setVolume(percent / 100);
     }
 
+    // the slider marks its knob as keyboard focused even after a drag, which would keep it on screen;
+    // after a drag it lets go of the focus, so it goes away when the pointer leaves
+    const drop = e => {
+        setDragging(false);
+        if(e.type !== "keydown") document.activeElement?.blur();
+    }
+
     const Icon = volume === 0 ? VolumeOffIcon : volume < 0.5 ? VolumeDownIcon : VolumeUpIcon;
     const percent = Math.round(volume * 100);
 
@@ -53,7 +60,7 @@ export default function VolumeControl() {
                     // the tapered bar is filled up to here
                     style={{"--volume": `${percent}%`}}
                     onChange={(e, value)=>slide(value)}
-                    onChangeCommitted={()=>setDragging(false)}
+                    onChangeCommitted={drop}
                 />
             </div>
         </div>

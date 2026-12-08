@@ -184,8 +184,10 @@
     width: 8px;
 }
 
+/* on hover, while dragging, or when reached with the keyboard;
+   not just because a click left it focused, so it goes away once the pointer leaves */
 .volume_control:hover .volume_popup,
-.volume_control:focus-within .volume_popup,
+.volume_control:has(.Mui-focusVisible) .volume_popup,
 .volume_control_open .volume_popup{
     opacity: 1;
     pointer-events: auto;

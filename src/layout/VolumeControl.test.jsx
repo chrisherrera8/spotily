@@ -105,3 +105,24 @@ test("unmutes to the volume from before it was dragged down to silence", () => {
     expect(volume()).toBe("70")
 })
 
+// the popup stays open while the slider looks keyboard focused
+test("lets go of the focus after a drag, so the popup can close", () => {
+    render(app())
+    const slider = bar()
+    fireEvent.mouseDown(slider, {clientX: 40})
+
+    fireEvent.mouseUp(document, {clientX: 40})
+
+    expect(document.activeElement).not.toBe(knob())
+    expect(document.querySelector(".volume_control .Mui-focusVisible")).toBeNull()
+})
+
+test("keeps the focus while the volume is changed with the keyboard", () => {
+    render(app())
+    const slider = knob()
+    slider.focus()
+
+    fireEvent.keyDown(slider, {key: "ArrowDown"})
+
+    expect(document.activeElement).toBe(knob())
+})
