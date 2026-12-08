@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import Lyrics from './Lyrics'
 import { DataLayerContext } from '../state/DataLayer'
@@ -21,13 +21,19 @@ const skyfallLyrics = {
 let responses
 // what the Spotify player answers when asked for its state
 let playerState
+// lets a test hold the player's answer to a seek
+let finishSeek
 
-const spotify_player = {getCurrentState: vi.fn(() => Promise.resolve(playerState))}
+const spotify_player = {
+    getCurrentState: vi.fn(() => Promise.resolve(playerState)),
+    seek: vi.fn(() => new Promise(resolve => { finishSeek = resolve })),
+}
+const dispatch = vi.fn()
 
 const playerAt = (position, {track} = hello) => ({position, track_window: {current_track: track}})
 
 const app = ({isExpanded = true, ...state} = {}) => (
-    <DataLayerContext.Provider value={[{trackSelected: hello, isPlaying: false, spotify_player, ...state}, () => {}]}>
+    <DataLayerContext.Provider value={[{trackSelected: hello, isPlaying: false, spotify_player, seeks: 0, ...state}, dispatch]}>
         <Lyrics isExpanded={isExpanded}/>
     </DataLayerContext.Provider>
 )
@@ -38,6 +44,8 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 beforeEach(() => {
     playerState = playerAt(0)
     spotify_player.getCurrentState.mockClear()
+    spotify_player.seek.mockClear()
+    dispatch.mockClear()
     responses = {Hello: Promise.resolve(helloLyrics), Skyfall: Promise.resolve(skyfallLyrics)}
     vi.stubGlobal("fetch", url => Promise.resolve({json: () => responses[url.searchParams.get("songName")]}))
     // jsdom has no layout: the observer reports once, and a test sets the sizes it needs
@@ -157,4 +165,50 @@ test("scrolls the current line to the middle", async () => {
     // the line's middle is at 510, and the middle of the view is 150 below its top
     await waitFor(() => expect(Element.prototype.scrollTo).toHaveBeenLastCalledWith({top: 360}))
     expect(Element.prototype.scrollTo.mock.instances[0].className).toBe("lyrics")
+})
+
+test("skips to a line when it is clicked", async () => {
+    playerState = playerAt(1500)
+    render(app())
+    await waitFor(() => expect(currentLine()).toBe("Hello, it's me"))
+    const line = screen.getByRole("button", {name: "I was wondering"})
+
+    fireEvent.click(line)
+
+    expect(spotify_player.seek).toHaveBeenCalledWith(2000)
+    expect(currentLine()).toBe("I was wondering")
+})
+
+test("doesn't jump back while the player is still skipping to a clicked line", async () => {
+    playerState = playerAt(1500)
+    render(app({isPlaying: true}))
+    await waitFor(() => expect(currentLine()).toBe("Hello, it's me"))
+    const line = screen.getByRole("button", {name: "I was wondering"})
+
+    fireEvent.click(line)
+    await wait(300)
+
+    expect(spotify_player.getCurrentState.mock.calls.length).toBeGreaterThan(1)
+    expect(currentLine()).toBe("I was wondering")
+})
+
+test("moves the highlight when the song is skipped elsewhere while paused", async () => {
+    playerState = playerAt(1500)
+    const {rerender} = render(app())
+    await waitFor(() => expect(currentLine()).toBe("Hello, it's me"))
+
+    playerState = playerAt(2000)
+    rerender(app({seeks: 1}))
+
+    await waitFor(() => expect(currentLine()).toBe("I was wondering"))
+})
+
+test("tells the progress bar once the player has skipped to a line", async () => {
+    render(app())
+    const line = await screen.findByRole("button", {name: "I was wondering"})
+
+    fireEvent.click(line)
+    finishSeek()
+
+    await waitFor(() => expect(dispatch).toHaveBeenCalledWith({type: "SEEKED"}))
 })

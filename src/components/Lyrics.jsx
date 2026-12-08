@@ -8,10 +8,12 @@ import { isSameTrack } from '../state/reducer';
 import CircularProgress from '@material-ui/core/CircularProgress';
 
 export default function Lyrics({isExpanded}) {
-    const [{trackSelected, spotify_player, isPlaying}] = useDataLayerValue();
+    const [{trackSelected, spotify_player, isPlaying, seeks}, dispatch] = useDataLayerValue();
     const [songLyrics, setLyrics] = useState("No Lyircs")
     const [syncedLyrics, setSyncedLyrics] = useState([])
     const [position, setPosition] = useState(-1) // milliseconds, -1 until the player is on this song
+    // the line clicked, until the player has skipped there
+    const [seekTo, setSeekTo] = useState(null)
     const lyricsRef = useRef(null)
     const [isLoading, setLoading] = useState(false);
 
@@ -69,9 +71,17 @@ export default function Lyrics({isExpanded}) {
             outdated = true;
             clearInterval(timer)
         }
-    }, [isExpanded, isPlaying, spotify_player, trackSelected])
+    }, [isExpanded, isPlaying, spotify_player, trackSelected, seeks])
 
-    const currentLine = syncedLyrics.findLastIndex(line => line.timeMs <= position);
+    const seek = async ms => {
+        setSeekTo(ms)
+        await spotify_player.seek(ms)
+        setPosition(ms)
+        setSeekTo(null)
+        dispatch({type: "SEEKED"})
+    }
+
+    const currentLine = syncedLyrics.findLastIndex(line => line.timeMs <= (seekTo ?? position));
 
     useLayoutEffect(()=>{
         if(currentLine === -1) return;
@@ -97,7 +107,9 @@ export default function Lyrics({isExpanded}) {
                 <CircularProgress color="inherit"/>
             : syncedLyrics.length > 0 ?
                 syncedLyrics.map((line, i)=>(
-                    <p key={i} className="synced_line" aria-current={i === currentLine}>{line.text}</p>
+                    <p key={i} className="synced_line" aria-current={i === currentLine}>
+                        <button onClick={()=>seek(line.timeMs)}>{line.text}</button>
+                    </p>
                 ))
             :
                 formatString(songLyrics, 7).map(piece=>(

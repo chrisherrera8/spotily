@@ -32,6 +32,21 @@
     opacity: 1;
 }
 
+/* clicking a line skips to it */
+.lyrics .synced_line button{
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    cursor: pointer;
+}
+
+.lyrics .synced_line:not([aria-current="true"]):has(button:hover){
+    opacity: .7;
+}
+
 @media (prefers-reduced-motion: no-preference){
     .lyrics{
         scroll-behavior: smooth;
