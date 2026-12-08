@@ -71,16 +71,21 @@
         repeating-radial-gradient(circle closest-side, transparent 0 5%, rgba(0, 0, 0, 0.35) 6% 7%);
 }
 
-/* up to two lines, then cut off */
+/* one line, cut off with an ellipsis, so a long name doesn't make the card taller */
 .playlist_card_name{
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
     margin-top: 8px;
+    white-space: nowrap;
     overflow: hidden;
-    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
     font-size: 13px;
     font-weight: 600;
+}
+/* on hover the name can slide, to show its end; PlaylistCard.jsx moves it */
+.playlist_card:hover .playlist_card_name{
+    text-overflow: clip;
+}
+.playlist_card:hover .playlist_card_name span{
+    display: inline-block;
 }
 
 @keyframes vinyl_spin{
@@ -98,7 +103,7 @@
     }
 }
 
-/* one line of name, so the playlist strip stays short */
+/* a smaller name, so the playlist strip stays short */
 @media (max-width: 700px){
     .playlist_card_sleeve{
         padding-right: 6px;
@@ -106,7 +111,6 @@
         padding-left: 6px;
     }
     .playlist_card_name{
-        -webkit-line-clamp: 1;
         margin-top: 4px;
         font-size: 12px;
     }
