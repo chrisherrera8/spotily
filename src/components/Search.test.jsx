@@ -80,8 +80,8 @@ const app = () => render(
 )
 
 // the song rows show the artist's name too
-const artistCard = (name) => screen.queryAllByText(name).find(el => el.closest(".single_artist_container"))?.parentElement ?? null
-const albumCard = (name) => screen.queryAllByText(name).find(el => el.closest(".album"))?.parentElement ?? null
+const artistCard = (name) => screen.queryAllByText(name).find(el => el.closest(".single_artist_container"))?.closest(".single_artist_container") ?? null
+const albumCard = (name) => screen.queryAllByText(name).find(el => el.closest(".album"))?.closest(".album") ?? null
 const findAlbumCard = (name) => waitFor(() => {
     const card = albumCard(name)
     if (!card) throw new Error(`no album card for ${name}`)
