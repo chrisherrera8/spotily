@@ -14,6 +14,7 @@ import { spotifyFetch } from "./utils/spotifyFetch";
 import SpotifyWebApi from "spotify-web-api-js"
 import PlayerBody from "./components/PlayerBody";
 import LoadingScreen from "./components/LoadingScreen";
+import BackendStatus from "./components/BackendStatus";
 import { fetchPlaylistArtists } from "./utils/playlistArtists";
 import { preloadImages } from "./utils/preloadImages";
 
@@ -157,6 +158,8 @@ function App() {
             </MainScreen>
           )}
           {!token && !loading && <Login/>}
+          {/* mounted from the start, so the lyrics server starts waking up while the app loads */}
+          <BackendStatus hidden={loading || (token && !logoLanded)}/>
       </div>
     </Router>
   );

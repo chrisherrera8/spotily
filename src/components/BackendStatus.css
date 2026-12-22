@@ -1,0 +1,77 @@
+/* a small note in the corner, below the top bar (64px) */
+.backend_status{
+    position: fixed;
+    top: 76px;
+    right: 20px;
+    z-index: 10;
+    box-sizing: border-box;
+    width: 300px;
+    max-width: calc(100vw - 24px);
+    padding: 10px 14px;
+    border-radius: 12px;
+    background-color: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(12px);
+    color: white;
+    font-size: .85em;
+}
+
+.backend_status_line{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.backend_status_line strong{
+    flex: 1;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.backend_status p{
+    margin-top: 6px;
+    color: rgb(202, 202, 202);
+    line-height: 1.4;
+}
+
+/* amber and pulsing while the server starts, green once it answers */
+.backend_status_dot{
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: rgb(245, 166, 35);
+    animation: backend_status_pulse 1.2s ease-in-out infinite;
+}
+.backend_status_up .backend_status_dot{
+    background-color: rgb(30, 215, 96);
+    box-shadow: 0 0 8px rgb(30, 215, 96);
+    animation: none;
+}
+@keyframes backend_status_pulse{
+    50% { opacity: .35; }
+}
+@media (prefers-reduced-motion: reduce){
+    .backend_status_dot{
+        animation: none;
+    }
+}
+
+.backend_status_close{
+    padding: 0 2px;
+    border: none;
+    background: none;
+    color: rgb(202, 202, 202);
+    font-size: 1.3em;
+    line-height: 1;
+    cursor: pointer;
+}
+.backend_status_close:hover{
+    color: white;
+}
+
+@media (max-width: 700px){
+    .backend_status{
+        top: 72px;
+        right: 12px;
+    }
+}
